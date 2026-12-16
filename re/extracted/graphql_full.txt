@@ -1,0 +1,3642 @@
+mutation createMyCollection(
+  $access_token: String!,
+  $formCreateMyCollection: FormCreateMyCollection!
+  ) {
+    createMyCollection(
+      access_token: $access_token,
+      formCreateMyCollection: $formCreateMyCollection
+    ) {
+      _id
+      title
+    }
+  }
+
+---
+
+query v2getListDetailPackageVip(
+    $durations: [String]!
+  ) {
+    v2getListDetailPackageVip(
+      durations: $durations
+    ) {
+      _id
+      name
+      duration
+      price
+      promotion_price
+    }
+  }
+
+---
+
+query listTeacherOfGroup($access_token: String!, $id_group: Float) {
+    listTeacherOfGroup(access_token: $access_token, id_group: $id_group) {
+      _id
+      iduser
+      id_group
+      role
+      subjects {
+        id
+        title
+      }
+      user {
+        _id
+        id_user
+        name
+        username
+        avatarInfo{
+          image
+        }
+      }
+    } 
+  }
+
+---
+
+query v2_notis(
+    $access_token: String!
+    $pagination: Pagination
+    $filter: FilterNoti!
+    $after: String
+    $first: Int = 10
+    $before: String
+  ) {
+    v2_notis(
+      access_token: $access_token
+      filter: $filter
+      pagination: $pagination
+      after: $after
+      first: $first
+      before: $before
+    ) {
+      edges {
+        node {
+          _id
+          user_fromuser {
+            _id
+            username
+            name
+          }
+          id_discuss_post
+          touser
+          content_type
+          other
+          message
+          viewed
+          view_date
+          timed
+          id_courseware
+          classes_courseware {
+            _id
+            id_user
+            iduser
+            user {
+              _id
+              name
+            }
+            id_group
+            group {
+              _id
+              name
+            }
+            id_skill
+            subject
+            expired
+            title
+            cate {
+              _id
+              id
+              id_course
+              content
+              type
+              grade
+              title
+              course {
+                id
+              }
+              courseware {
+                _id
+                iduser
+              }
+              documents {
+                name
+                link_internal
+              }
+              timedo
+              canDoCate
+              optionsAdvanced {
+                vans
+                hidem
+                s_time
+                o_time
+                e_time
+                timedo
+                asubmit
+                not_early
+              }
+              static {
+                time_init
+              }
+            }
+          }
+          title_message
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+    countNoti(access_token: $access_token, status: 0, filter: $filter)
+  }
+
+---
+
+mutation updateClassesStudent($access_token: String!, $formUpdateClassesStudent: FormUpdateClassesStudent!) {
+    updateClassesStudent(access_token: $access_token, formUpdateClassesStudent: $formUpdateClassesStudent) 
+  }
+
+---
+
+query listSubject(
+    $grade: Int,
+    $id_school: Int,
+    $access_token: String
+  ) {
+      listSubject(grade: $grade, id_school: $id_school, access_token: $access_token) {
+      id
+      title
+    }
+  }
+
+---
+
+query ListNotifyOfUser($access_token: String!, $first: Int, $after: String) {
+    listNotifyOfUser(access_token: $access_token, first: $first, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      edges {
+        node {
+          _id
+          title
+          message
+          created
+          type
+          labelType
+          to_group
+          toGroupDetail {
+            _id
+            name
+          }
+        }
+      }
+    }
+  }
+
+---
+
+mutation verifyIAPReceipt(
+    $receiptAndroid: FormIAPReceiptAndroid
+    $receiptIOS: String
+    $access_token: String!
+  ) {
+    verifyStatus: verifyIAPReceipt(
+      receiptAndroid: $receiptAndroid
+      receiptIOS: $receiptIOS
+      access_token: $access_token
+    ) {
+      status
+      message
+    }
+  }
+
+---
+
+query recommendCourses(
+    $grades: [Int]
+    $featured: Int = 1
+    $access_token: String
+  ) {
+    recommendCourses(
+      access_token: $access_token
+      grades: $grades
+      featured: $featured
+    ) {
+      id
+      name
+      grade
+      image
+      description
+      countCate
+      totalContest
+      total_star_course
+      progressCourse
+      subject_details {
+        id
+        title
+        alias
+      }
+    }
+  }
+
+---
+
+query listClassesCourseware(
+    $filter: ClassesCoursewareFilter!
+    $pagination: Pagination
+    $access_token: String!
+    $first: Int = 10
+    $after: String = ""
+  ) {
+    coursewares: listClassesCourseware(
+      filter: $filter
+      pagination: $pagination
+      access_token: $access_token
+      first: $first
+      after: $after
+    ) {
+      edges {
+        node {
+          ...CoursewareFragment
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query v2_list_notify(
+     $filter: FilterNotifyFirebase!, 
+     $pagination: Pagination, 
+     $access_token: String!, 
+     $after: String, 
+     $first: Int, 
+     $before: String, 
+     $last: Int
+  ) {
+      v2_list_notify(
+        filter: $filter,
+        pagination: $pagination,
+        access_token: $access_token,
+        after: $after,
+        first: $first,
+        before: $before,
+        last: $last
+      ) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        edges {
+          node {
+            _id
+            title
+            message
+            status
+            created
+            to_user
+            to_group
+            to_school
+            labelType
+          }
+        }
+      }
+    }
+
+---
+
+query fetchTeacherContestOlm(
+    $filter: CategoriesContestFilter!
+    $pagination: Pagination
+    $access_token: String!
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+  ) {
+    fetchTeacherContestOlm(
+      filter: $filter
+      pagination: $pagination
+      access_token: $access_token
+      after: $after
+      first: $first
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          id
+          id_course
+          is_olm
+          id_parent
+          content
+          content2
+          type
+          title
+          id_subject
+          grade
+          static {
+            star
+            score_10
+            time_init
+          }
+          parent {
+            id
+            id_parent
+            id_course
+            type
+            title
+            parent {
+              id
+              id_parent
+              title
+            }
+          }
+          course {
+            id
+            type
+            name
+          }
+          timedo
+          canDoCate
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query getListCategoryPost(
+    $type: Int!
+    $access_token: String
+  ) {
+    getListCategoryPost: getListCategoryPost(
+      type: $type
+      access_token: $access_token
+    ) {
+      id
+      title
+      type
+    }
+  }
+
+---
+
+query listClassesTeacher($access_token: String!, $filter: FilterClassesTeacher!) {
+    listClassesTeacher(access_token: $access_token, filter: $filter) {
+      _id
+      iduser
+      user {
+        _id
+        id_user
+        name
+        username
+        avatarInfo{
+          image
+        }
+      }
+    } 
+  }
+
+---
+
+query listStudentsOfGroupIds($group_ids: [Float]!, $access_token: String) {
+  listStudentsOfGroupIds(group_ids: $group_ids, access_token: $access_token) {
+    id_group
+    name
+    iduser
+    username
+    user{
+      avatarInfo{
+        image
+      }
+    }
+  }
+}
+
+---
+
+query v2GetUser(
+    $access_token: String
+    $username: String
+    $grade: Int
+    $subject: Int
+    $iduser: String
+  ) {
+    v2GetUser(
+      access_token: $access_token
+      username: $username
+    ) {
+      statUser(subject: $subject, grade: $grade) {
+        star_total(iduser: $iduser)
+        total_score
+        count_stat2
+        correct
+        wrong
+        good
+        time
+        videoquiz_time
+      }
+    }
+  }
+
+---
+
+query listDiscussRelatedPost(
+    $id_grade: Int
+    $id_subject: Int
+    $content: String
+    $id_post: String
+  ) {
+    listDiscussRelatedPost(
+      id_grade: $id_grade
+      id_subject: $id_subject
+      content: $content
+      id_post: $id_post
+    ) {
+      id
+      _id
+      answers
+      json_content
+      user {
+        _id
+        id_user
+        username
+        name
+        avatarInfo{
+          image
+        }
+      }
+    }
+  }
+
+---
+
+mutation createDiscussComment(
+    $formCreateDiscussComment: FormCreateDiscussComment!
+    $access_token: String!
+  ) {
+    createDiscussComment(
+      formCreateDiscussComment: $formCreateDiscussComment
+      access_token: $access_token
+    ) {
+      _id
+    }
+  }
+
+---
+
+mutation sendMailForgetPassword(
+    $email: String!
+    $username: String!
+  ) {
+    sendMailForgetPassword(
+      email: $email
+      username: $username
+    ) {
+      _id
+      id_user
+      name
+    }
+  }
+
+---
+
+mutation deleteCollectionItem(
+  $access_token: String!,
+  $id_collection_item: String!
+  ) {
+    deleteCollectionItem(
+      access_token: $access_token,
+      id_collection_item: $id_collection_item
+    )
+  }
+
+---
+
+mutation deleteClassesGroup(
+    $access_token: String!,
+    $_id: Float!
+  ) {
+    deleteClassesGroup(
+      access_token: $access_token,
+      _id: $_id
+    )
+  }
+
+---
+
+mutation updateTeacherStatistic(
+  $id_static: String!, 
+  $formUpdateTeacherStatic: FormUpdateStatistic!, 
+  $access_token: String!
+  )
+  {
+    updateTeacherStatistic(id_static: $id_static, 
+    formUpdateTeacherStatic: $formUpdateTeacherStatic, 
+    access_token: $access_token)
+  }
+
+---
+
+query listSubjectDiscuss(
+    $id_grade: Int
+  ) {
+    listSubjectDiscuss(id_grade: $id_grade) {
+      id
+      name
+    }
+  }
+
+---
+
+mutation updateUser(
+    $formUpdateUser: FormUpdateUser!
+    $access_token: String!
+  ) {
+    updateUser: updateUser(
+      formUpdateUser: $formUpdateUser
+      access_token: $access_token
+    )
+  }
+
+---
+
+query listClassesGroup(
+    $access_token: String!
+    $filter: ClassesGroupFilter!
+    $pagination: Pagination
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+  ) {
+    listClassesGroup(
+      access_token: $access_token
+      filter: $filter
+      pagination: $pagination
+      after: $after
+      first: $first
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          _id
+          grade
+          id_school
+          name
+          group_name
+          countStudent
+          permission
+          can_update
+          can_manage
+          user {
+            name
+            username
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query getLatestVersionAppInfo {
+    getLatestVersionAppInfo {
+      olm {
+        android {
+          latest_version
+          build_number
+        }
+        ios {
+          latest_version
+          build_number
+        }
+        message
+        force_update
+      }
+    }
+  }
+
+---
+
+query categories(
+  $filter: CategoryFilter!,
+  $access_token: String!,
+  $pagination: Pagination,
+  $first: Int = 10,
+  $after: String = "") {
+    categories: categories(
+      filter: $filter,
+      access_token: $access_token,
+      pagination: $pagination,
+      first: $first,
+      after: $after
+    ) {
+      edges {
+        node {
+          id
+          id_course
+          title
+          grade
+          type
+          content
+          id_subject
+          path_cate
+          course {
+            id
+          }
+          courseware{
+            _id
+            iduser
+          }
+          documents{
+            name
+            link_internal
+          }
+          timedo
+          canDoCate
+          optionsAdvanced{
+            s_time
+            o_time
+            vans
+            hidem
+            e_time
+            timedo
+          }
+          static {
+            time_init
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query listDiscussComment(
+    $filter: DiscussCommentFilter!
+    $first: Int = 10
+    $after: String
+    $access_token: String!
+  ) {
+    listDiscussComment(
+      filter: $filter
+      first: $first
+      after: $after
+      access_token: $access_token
+    ) {
+      edges {
+        node {
+          id
+          _id
+          json_content
+          like
+          isLike(access_token: $access_token)
+          timed
+          user {
+            username
+            _id
+            id_user
+            iTeacher
+            name
+            iCTV
+            iVIP
+            iAdmin
+            iCTVHS
+            iTeacher
+            avatarInfo{
+              image
+            }
+          }
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+
+---
+
+query listOptionCourseware($access_token: String!, $id_cate: Float!, $id_courseware: Float){
+	listOptionCourseware(access_token: $access_token, id_cate: $id_cate, id_courseware: $id_courseware) {
+	  name
+	  label
+	  type
+	  value
+    children{
+      name
+      value
+      label
+    }
+	}
+}
+
+---
+
+query getDiscussPost(
+    $_id: String!
+  ) {
+    getDiscussPost(_id: $_id) {
+      _id
+      id
+      json_content
+      answers
+      date
+      timed
+      id_subject
+      id_grade
+      user {
+        _id
+        username
+        id_user
+        name
+        avatarInfo{
+          image
+        }
+      }
+    }
+  }
+
+---
+
+query checkTokenAuth(
+    $id_user: String!
+    $token: String!
+  ) {
+    checkTokenAuth(id_user: $id_user, token: $token)
+  }
+
+---
+
+query v2GetUser(
+    $access_token: String
+    $iduser: String
+  ) {
+    v2GetUser(access_token: $access_token, iduser: $iduser) {
+      _id
+      id_user
+      name
+      avatarInfo{
+        image
+        _id
+      }
+      username
+      email
+      totalFriends
+      grades
+      iAdmin
+      iCollaborator
+      iCTV
+      iCTVHS
+      iVIP
+      iTeacher
+      iOLM
+      iSchoolManagement
+      notchat
+      isFriend {
+        isFriend
+        myInvitation
+        yourInvitation
+        noneFriend
+      }
+      starAllYearOfUser
+      statUser {
+        count_stat2
+        total_score
+      }
+      listAmountMedal {
+        medal_0
+        medal_1
+        medal_2
+        medal_3
+        medal_4
+        medal_5
+        medal_6
+      }
+      user_info_login {
+        vip_info {
+          vip_day
+        }
+        primaryVip {
+          title
+          remainingDay
+        }
+        listVipOfUser
+      }
+      school {
+        _id
+        title
+        location
+        level
+      }
+      vip
+    }
+  }
+
+---
+
+mutation deleteTeacherCategories(
+  $access_token: String!,
+  $id_cate: Float!
+  ) {
+    deleteTeacherCategories(
+      access_token: $access_token,
+      id_cate: $id_cate
+    )
+  }
+
+---
+
+mutation reportQuestionError($formReportQuestionError: FormReportQuestionError!, $access_token: String!) {
+    reportQuestionError(formReportQuestionError: $formReportQuestionError, access_token: $access_token) {
+      id_skill
+    }
+  }
+
+---
+
+query listDiscussPost(
+    $access_token: String!
+    $filter: DiscussPostFilter!
+    $first: Int = 10
+    $after: String
+    $pagination: Pagination
+  ) {
+    listDiscussPost(
+      access_token: $access_token
+      filter: $filter
+      first: $first
+      after: $after
+      pagination: $pagination
+    ) {
+      edges {
+        node {
+          _id
+          id
+          title
+          json_content
+          answers
+          timed
+          id_subject
+          id_grade
+          like
+          id_teacher_category
+          feature
+          teacher_category {
+            title
+          }
+          user {
+            username
+            _id
+            id_user
+            name
+            iVIP
+            avatarInfo{
+              image
+            }
+          }
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+
+---
+
+mutation inviteMember($access_token: String!, $formInviteMember: FormInviteMember!){
+    inviteMember(access_token: $access_token, formInviteMember: $formInviteMember){
+      _id
+      name
+    }
+  }
+
+---
+
+query fetchEntriesPost(
+    $filter: EntriesPostFilter!
+    $pagination: Pagination
+    $first: Int
+    $after: String
+    $access_token: String
+  ) {
+    fetchEntriesPost(
+      filter: $filter
+      pagination: $pagination
+      first: $first
+      after: $after
+      access_token: $access_token
+    ) {
+      edges {
+        node {
+          id
+          _id
+          title
+          des
+          create_time
+          image
+          deadline
+          mySubmission {
+            id
+            id_parent
+            json_content
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation createReportBugApp($formCreateReportBugApp: FormCreateReportBugApp!, $access_token: String) {
+    createReportBugApp(formCreateReportBugApp: $formCreateReportBugApp, access_token: $access_token)
+  }
+
+---
+
+mutation updatePost(
+    $id_post: Float!
+    $formUpdatePost: FormUpdatePost!
+    $access_token: String!
+  ) {
+    updatePost(
+      id_post: $id_post
+      formUpdatePost: $formUpdatePost
+      access_token: $access_token
+    )
+  }
+
+---
+
+mutation actionGroupJoin(
+    $access_token: String!,
+    $formActionGroupJoin: FormActionGroupJoin!
+  ) {
+    actionGroupJoin(
+      access_token: $access_token,
+      formActionGroupJoin: $formActionGroupJoin
+    ) 
+  }
+
+---
+
+query listLeaveRequest(
+    $access_token: String!
+    $filter: LeaveRequestFilter!
+    $first: Int
+    $after: String
+  ) {
+    listLeaveRequest(
+      access_token: $access_token
+      filter: $filter
+      first: $first
+      after: $after
+    ) {
+      edges {
+        node {
+          _id
+          id_parent
+          id_child
+          date_from
+          date_to
+          reasonLabel
+          reason_note
+          attachments
+          status
+          created
+          updated
+          day_sessions {
+            date
+            session
+            sessionLabel
+          }
+        }
+      }
+    }
+  }
+
+---
+
+query countNoti(
+      $access_token: String!
+      $status: Int = 0
+      $filter: FilterNoti
+  ) {
+      countNoti(
+      access_token: $access_token,
+      status: $status, filter: $filter)
+  }
+
+---
+
+query listClassWasGaveCate($id_cate: Float!, $access_token: String!) {
+  listClassWasGaveCate(id_cate: $id_cate, access_token: $access_token) {
+    _id
+    name
+    group_name
+    grade
+  }
+}
+
+---
+
+query getCourseByOlmCode(
+      $code_olm: String!
+      $access_token: String!
+    ) {
+      getCourseByOlmCode(
+        code_olm: $code_olm
+        access_token: $access_token
+      ) {
+        _id
+        id
+        name
+        image
+        grade
+        description
+        countCate
+        totalContest
+        total_star_course
+        subject_details {
+          id
+          title
+        }
+      }
+    }
+
+---
+
+query getListMyCourse(
+    $filter: MyCourseFilter!
+    $pagination: Pagination
+    $access_token: String
+    $first: Int = 5
+    $after: String = ""
+  ) {
+    myCourses: getListMyCourse(
+      filter: $filter
+      pagination: $pagination
+      access_token: $access_token
+      first: $first
+      after: $after
+    ) {
+      edges {
+        node {
+          course {
+            id
+            name
+            image
+            grade
+            description
+            countCate
+            totalContest
+            total_star_course
+            doneLesson
+            progressCourse
+            subject_details {
+              id
+              title
+              alias
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query listCheckinOfGroup(
+    $filter: StudentCheckinFilter!
+    $access_token: String!
+    $first: Int
+    $after: String
+  ) {
+    listCheckinOfGroup(
+      filter: $filter
+      access_token: $access_token
+      first: $first
+      after: $after
+    ) {
+      edges {
+        node {
+          _id
+          created
+          session
+          sessionLabel
+          countStudentAttend
+          countStudentLate
+          countStudentAbsentWithPermission
+          countStudentAbsentWithoutPermission
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query subjectNews(
+    $filter: SubjectNewFilter!
+    $pagination: Pagination!
+  ) {
+    featuredCourses: subjectNews(
+      filter: $filter
+      pagination: $pagination
+    ) {
+      _id
+      id_course
+      id_subject
+      grade
+      course {
+        id
+        name
+        image
+        grade
+        description
+        countCate
+        totalContest
+        total_star_course
+        subject_details {
+          id
+          title
+        }
+      }
+    }
+  }
+
+---
+
+query statistics(
+    $filter: StatisticFilter!
+    $access_token: String
+    $first: Int
+    $after: String
+  ) {
+    statistics(
+      filter: $filter
+      access_token: $access_token
+      first: $first
+      after: $after
+    ) {
+      edges {
+        node {
+          _id
+          type
+          id_cate
+          id_course
+          
+          score
+          star
+          cate {
+            id
+            id_course
+            optionsAdvanced {
+              hidem
+            }
+            _id
+            is_olm
+            id_parent
+            path_cate
+            subject_detail{
+              title
+            }
+            type
+            title
+            grade
+            id_subject_qa
+            id_subject
+            content
+            json_content
+            course {
+              id
+            }
+            courseware{
+              _id
+              iduser
+            }
+            documents{
+              name
+              link_internal
+            }
+            timedo
+            canDoCate
+            optionsAdvanced {
+              vans
+              hidem
+              s_time
+              o_time
+              e_time
+              timedo
+            }
+            max_star_lesson
+            static {
+              score_10
+              star
+              time_init
+            }
+          }
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+
+---
+
+query getCategory(
+      $id: Float!
+      $access_token: String
+    ) {
+      category: getCategory(id: $id, access_token: $access_token) {
+        id
+        id_course
+        _id
+        title
+        grade
+        is_olm
+        id_subject_qa
+        id_subject
+        type
+        id_parent
+        path_cate
+        json_content
+        content
+        content2
+        type
+        ordered
+        max_star_lesson
+        referenceBooks {
+              studentBooks {
+                  id_cate_of_book
+                  url
+                  title
+              }
+              teacherBooks {
+                  id_cate_of_book
+                  url
+                  title
+              }
+          }
+        course{
+          id
+        }
+        courseware{
+          _id
+          iduser
+        }
+        documents{
+          name
+          link_internal
+        }
+        timedo
+        canDoCate
+        optionsAdvanced {
+          vans
+          hidem
+          s_time
+          o_time
+          e_time
+          timedo
+          asubmit
+          not_early
+        }
+        canRedoCate
+        total_star_topic
+        static {
+          score
+          star
+          score_10
+          date_end
+          ended
+          correct
+          wrong
+          missed
+          time_spent
+          current_time
+          labelStatic
+          time_init
+        }
+        childrens {
+          id
+          id_course
+          is_olm
+          id_subject
+          title
+          type
+          content
+          grade
+          course {
+            id
+          }
+          courseware{
+            _id
+            iduser
+          }
+          documents{
+            _id
+            id
+            name
+            link_internal
+          }
+          timedo
+          canDoCate
+          static {
+            score
+            star
+            score_10
+            date_end
+            ended
+            correct
+            wrong
+            missed
+            time_spent
+            current_time
+            labelStatic
+            time_init
+          }
+          optionsAdvanced {
+            vans
+            hidem
+            s_time
+            o_time
+            e_time
+            timedo
+            asubmit
+            not_early
+          }
+      }
+    }
+   }
+
+---
+
+mutation deleteTeacherStatisticById($id_static: String!, $access_token:String!) {
+    deleteTeacherStatisticById(id_static: $id_static, access_token: $access_token)
+  }
+
+---
+
+mutation registerAccount(
+    $data: FormRegisterAccount!
+  ) {
+    registerResult: registerAccount(
+      formRegisterAccount: $data
+    ) {
+      status
+      message
+      extra
+      user {
+        _id
+      }
+    }
+  }
+
+---
+
+mutation sendMailVerification(
+    $email: String!
+    $access_token: String!
+  ) {
+    sendMailVerification: sendMailVerification(
+      email: $email
+      access_token: $access_token
+    )
+  }
+
+---
+
+mutation deleteClassesGroupRole($access_token: String!, $_id: String!){
+    deleteClassesGroupRole(access_token: $access_token, _id: $_id)
+  }
+
+---
+
+query fetchCollection(
+	  $filter: FilterCollection!
+  	$access_token: String!
+    $pagination: Pagination
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+    $id_cate: Float
+  ) {
+      fetchCollection(
+          access_token: $access_token,
+          filter: $filter,
+          pagination : $pagination,
+          after: $after,
+          first: $first,
+          before : $before,
+          last : $last
+      ) {
+          edges{
+              node {
+                _id
+                countItems
+                title
+                type
+                isCateInCollection(id_cate: $id_cate)
+                cateItem(id_cate: $id_cate) {
+                  _id
+                }
+              }
+          }
+          pageInfo {
+              hasNextPage
+              endCursor
+          }
+      }
+  }
+
+---
+
+mutation saveStatisticByCateType(
+    $cate_type: EnumGetTypeCategories!
+    $access_token: String!
+    $formSaveStatisticVideo: FormSaveStatisticVideo
+    $formSaveStatisticPractice: FormSaveStatisticPractice
+    $formSaveStatisticFileExam: FormSaveStatisticFileExam
+    $formSaveStatisticEssayExam: FormSaveStatisticEssayExam
+    $formSaveStatisticMixtureExam: FormSaveStatisticMixtureExam
+  ) {
+    saveStatisticByCateType(
+      cate_type: $cate_type
+      access_token: $access_token
+      formSaveStatisticVideo: $formSaveStatisticVideo
+      formSaveStatisticPractice: $formSaveStatisticPractice
+      formSaveStatisticFileExam: $formSaveStatisticFileExam
+      formSaveStatisticEssayExam: $formSaveStatisticEssayExam
+      formSaveStatisticMixtureExam: $formSaveStatisticMixtureExam
+    ) {
+      ...on TeacherStatisticVideo {
+        count_problems
+        correct
+        wrong
+        ended
+        date_end
+        time_spent
+        star
+        score_10
+        watch_video_percent
+      }
+      ...on TeacherStatisticFileExam {
+        correct
+        wrong
+        missed
+        time_spent
+        score_10
+        ans
+      }
+      ...on TeacherStatisticEssayExam {
+        comment
+        score
+      }
+      ...on TeacherStatisticMixtureExam {
+        count_problems
+        correct
+        wrong
+        ended
+        missed
+        date_end
+        time_spent
+        star
+        score_10
+      }
+      ...on TypeTeacherStatisticPractice {
+        count_problems
+        correct
+        wrong
+        ended
+        date_end
+        time_spent
+        star
+        score_10
+      }
+    }
+  }
+
+---
+
+query getCategory($id: Float!, $id_courseware: Float, $access_token: String) {
+    category: getCategory(id: $id, id_courseware: $id_courseware, access_token: $access_token) {
+      _id
+      id
+      id_subject_qa
+      grade
+      type
+      content
+      content2
+      content3
+      id_parent
+      title
+      json_content
+      json_content2
+      json_content3
+      id_subject
+      app_question_approved
+      course {
+        id
+      }
+      courseware {
+        _id
+        iduser
+      }
+      documents {
+        _id
+        link_internal
+      }
+      canDoCate
+      remainingExitPageCount
+      optionsAdvanced {
+        o_time
+        s_time
+        vans
+        hidem
+        timedo
+        asubmit
+        not_early
+      }
+      canRedoCate
+      isCoursewareOfTeacher
+      questionsByPart {
+        questions {
+          q_type
+        }
+      }
+      static {
+        _id
+        recommendSkill {
+          id
+          title
+          recommendLessons {
+            id
+            title
+          }
+        }
+        log {
+          time
+          action
+        }
+        score_10
+        score
+        tl_score
+        tn_score
+        date_end
+        ended
+        correct
+        wrong
+        missed
+        time_spent
+        json_content
+        star
+        current_time
+        watch_video_percent
+        required_redo
+        comment
+        labelStatic
+        ans
+        time_init
+      }
+      questionsByPart {
+        title
+        childSections {
+          title
+          questions {
+            id
+            id_course
+            id_grade
+            id_subject
+            q_type
+            question_error
+            lock_position
+            is_allow_input_latex
+            level
+            score
+            static_title
+            json_content
+            dynamic_question_params
+            data_log {
+              q_params
+              a_params
+              json_answer
+              json_a_params
+              correct
+              wrong
+              a_index
+              time_spent
+              answer
+              label
+              params
+              results
+              idq
+              score
+              chk
+              id
+              marker
+              type
+            }
+          }
+        }
+        questions {
+          id
+          id_course
+          id_grade
+          id_subject
+          q_type
+          question_error
+          lock_position
+          is_allow_input_latex
+          level
+          score
+          static_title
+          json_content
+          dynamic_question_params
+          data_log {
+            answer
+            params
+            label
+            idq
+            score
+            chk
+            id
+            idq
+            marker
+            a_params
+            q_params
+            json_answer
+            json_a_params
+            correct
+            wrong
+            a_index
+            time_spent
+            type
+            result
+            results
+          }
+        }
+      }
+      questions {
+        id
+        id_course
+        id_grade
+        id_subject
+        q_type
+        question_error
+        lock_position
+        is_allow_input_latex
+        level
+        score
+        static_title
+        json_content
+        dynamic_question_params
+        data_log {
+          answer
+          params
+          label
+          idq
+          score
+          chk
+          id
+          idq
+          marker
+          a_params
+          q_params
+          json_answer
+          json_a_params
+          correct
+          wrong
+          a_index
+          time_spent
+          type
+          result
+          results
+          resultMix
+        }
+      }
+    }
+  }
+
+---
+
+mutation actionFriend(
+    $formActionFriend: FormActionFriend!
+    $access_token: String!
+  ) {
+    actionFriend(
+      formActionFriend: $formActionFriend
+      access_token: $access_token
+    )
+  }
+
+---
+
+query getPost(
+    $id: Float!
+    $access_token: String
+  ) {
+    getPost(
+      id: $id
+      access_token: $access_token
+    ) {
+      id
+      _id
+      title
+      des
+      create_time
+      deadline
+      content
+      json_content
+      json_answer
+      image
+      url
+      mySubmission {
+        id_parent
+        id
+        _id
+        json_content
+      }
+      listAwards {
+        rank
+        _gift
+        gift
+        _rank
+        user_award_received {
+          name
+        }
+        user_answer {
+          json_content
+        }
+      }
+      user {
+        _id
+        name
+        iTeacher
+        iAdmin
+        iCTV
+        avatarInfo{
+          image
+        }
+      }
+    }
+  }
+
+---
+
+mutation actionInviteMember(
+    $access_token: String!
+    $formActionInviteMember: FormActionInviteMember!
+  ) {
+    actionInviteMember(
+      access_token: $access_token
+      formActionInviteMember: $formActionInviteMember
+    )
+  }
+
+---
+
+query checkVerifyTel(
+    $access_token: String!
+  ) {
+    checkVerifyTel: checkVerifyTel(access_token: $access_token)
+  }
+
+---
+
+query listRecentStatistics($access_token: String!) {
+    listRecentStatistics(access_token: $access_token) {
+      score_10
+      cate {
+        id
+        title
+        type
+        content
+        grade
+        id_subject
+        id_course
+        canDoCate
+        optionsAdvanced {
+          vans
+          hidem
+          s_time
+          o_time
+          e_time
+          timedo
+          asubmit
+          not_early
+        }
+        courseware {
+          _id
+          iduser
+          expired
+        }
+        static {
+          time_init
+        }
+      }
+    }
+  }
+
+---
+
+mutation resetPasswordForget(
+    $id_user: String!
+    $password: String!
+    $token: String!
+  ) {
+    resetPasswordForget(
+      id_user: $id_user
+      password: $password
+      token: $token
+    )
+  }
+
+---
+
+query v2GetNotify($_id: String!) {
+    v2GetNotify(_id: $_id) {
+      _id
+      title
+      message
+      created
+      type
+      to_group
+      to_user
+      labelType
+      url
+      toGroupDetail {
+        group_name
+        grade
+      }
+      toUserDetail {
+        name
+        username
+        avatarInfo {
+          _id
+          image
+        }
+      }
+    }
+  }
+
+---
+
+mutation deleteAccount(
+    $token: String!
+    $access_token: String!
+  ) {
+    deleteAccount(
+      token: $token
+      access_token: $access_token
+    )
+  }
+
+---
+
+query getClassByOlmCode(
+    $code_olm: String!
+    $access_token: String!
+  ) {
+    getClassByOlmCode(
+      code_olm: $code_olm
+      access_token: $access_token
+    ) {
+      _id
+      name
+      grade
+      countStudent
+      groupRole{
+        _id
+        iduser
+        role
+        user{
+          _id
+          name
+          username
+          avatarInfo{
+            image
+          }
+        }
+    
+      }
+      listStudent{
+        iduser
+        username
+        name
+        user{
+          id_user
+          avatarInfo{
+            image
+          }
+        }
+      }
+    }
+  }
+
+---
+
+query getOptionStudentCipline {
+    getOptionStudentCipline {
+      label
+      value
+    }
+  }
+
+---
+
+mutation actionMyCourse(
+    $formActionMyCourse: FormActionMyCourse!
+    $access_token: String!
+  ) {
+    actionMyCourse(
+    formActionMyCourse: $formActionMyCourse,
+    access_token: $access_token)
+  }
+
+---
+
+query listCollectionItem($filter: FilterCollectionItem!, $access_token: String!) {
+    listCollectionItem(filter: $filter, access_token: $access_token) {
+      edges {
+        node {
+          _id
+          cate {
+            id
+            id_course
+            title
+            grade
+            type
+            content
+            id_subject
+            path_cate
+            course {
+              id
+            }
+            courseware{
+              _id
+              iduser
+            }
+            documents{
+              name
+              link_internal
+            }
+            timedo
+            canDoCate
+            optionsAdvanced{
+              vans
+              hidem
+              s_time
+              o_time
+              e_time
+              timedo
+            }
+            static {
+              time_init
+            }
+          }
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+
+---
+
+query messages(
+    $access_token: String!
+    $filter: MessageFilter!
+    $pagination: Pagination
+    $first: Int
+    $after: String
+    $before: String
+  ) {
+    messages(
+      access_token: $access_token
+      filter: $filter
+      pagination: $pagination
+      first: $first
+      after: $after
+      before: $before
+    ) {
+      edges {
+        node {
+          _id
+          _from
+          from_name
+          from_avatar
+          id_group
+          message
+          read
+          date_sent
+          system
+          timed
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation createClassesCourseware(
+  $access_token: String!,
+  $formCreateClassesCourseware: FormCreateClassesCourseware!
+) {
+  createClassesCourseware(
+    access_token: $access_token,
+    formCreateClassesCourseware: $formCreateClassesCourseware,
+  ) {
+    _id
+    title
+    _url
+  }
+}
+
+---
+
+mutation createClassesGroupRole($access_token: String!, $formCreateClassesGroupRole: FormCreateClassesGroupRole!){
+    createClassesGroupRole(access_token: $access_token, formCreateClassesGroupRole: $formCreateClassesGroupRole) {
+      _id
+    }
+  }
+
+---
+
+query fetchListFriendInvitaion(
+    $filter: FriendInvitationFilter!
+    $pagination: Pagination
+    $access_token: String
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+  ) {
+    friendInvitaion: fetchListFriendInvitaion(
+      filter: $filter
+      pagination: $pagination
+      access_token: $access_token
+      after: $after
+      first: $first
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          _id
+          iduser
+          idfriend
+          from_name
+          from_avt
+          from_username
+          date
+          status
+          message
+          timed
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation v2DeleteClassesStudent($list_id_student: [Float]!, $access_token: String!) {
+    v2DeleteClassesStudent(list_id_student: $list_id_student, access_token: $access_token)
+  }
+
+---
+
+mutation updateDiscussPost(
+    $formCreateDiscussPost: FormCreateDiscussPost!
+    $_id: String!
+    $access_token: String!
+  ) {
+    updateDiscussPost(
+      formCreateDiscussPost: $formCreateDiscussPost
+      _id: $_id
+      access_token: $access_token
+    ) {
+      id
+      title
+    }
+  }
+
+---
+
+query getStudentCheckin($id_checkin: String!, $access_token: String!) {
+    getStudentCheckin(id_checkin: $id_checkin, access_token: $access_token) {
+      _id
+      date
+      created
+      session
+      sessionLabel
+      checkin {
+        status
+        iduser
+        user {
+          _id
+          name
+          username
+          avatarInfo {
+            image
+          }
+        }
+        listCipline {
+          type
+          content
+        }
+      }
+    }
+  }
+
+---
+
+query checkQuestionReported($id_question: Float, $id_skill: Float!, $current_time: Float) {
+    checkQuestionReported(id_question: $id_question, id_skill: $id_skill, current_time: $current_time) 
+  }
+
+---
+
+query listDiscussPostByIds(
+    $ids: [String!]!
+  ) {
+    listDiscussPostByIds(ids: $ids) {
+      _id
+      id
+      title
+      json_content
+      json_answer
+    }
+  }
+
+---
+
+mutation deleteFirebaseToken(
+  $device_token: String!
+  $access_token: String
+  ) {
+    deleteFirebaseToken(
+      device_token: $device_token
+      access_token: $access_token
+    ) {
+      topicsToSubscribe
+      topicsToUnsubscribe
+    }
+  }
+
+---
+
+mutation createDiscussActionComment(
+    $formCreateDiscussActionComment: FormCreateDiscussActionComment!
+    $access_token: String!
+  ) {
+    createDiscussActionComment(
+      formCreateDiscussActionComment: $formCreateDiscussActionComment
+      access_token: $access_token
+    ) {
+      typed
+      id_comment
+    }
+  }
+
+---
+
+mutation updateCollection(
+    $access_token: String!,
+    $formUpdateCollection: FormUpdateCollection!
+  ) {
+    updateCollection(
+      access_token: $access_token,
+      formUpdateCollection: $formUpdateCollection
+    ) 
+  }
+
+---
+
+query v2ListTeacherStatic(
+  $filter: StatisticFilter!, 
+  $access_token: String!,
+  $first: Int = 10,
+  $after: String,
+  $pagination: Pagination
+  ) {
+    v2ListTeacherStatic(
+      filter: $filter, 
+      access_token: $access_token, 
+      first: $first,
+      after: $after,
+      pagination: $pagination
+    ) {
+      edges {
+        node {
+          _id
+          iduser
+          id_group
+          id_courseware
+          user {
+            name
+            username
+            avatarInfo{
+              image
+            }
+          }
+          user_check {
+            name
+          }
+          cate {
+            canRedoCate
+            questionsByPart {
+              questions {
+                q_type
+              }
+            }
+          }
+          score_10
+          pscore
+          tl_score
+          tn_score
+          date_end
+          timed
+          time_spent
+          time_check
+          comment
+          json_content
+          labelStatic
+          watch_video_percent
+          correct
+          wrong
+          count_problems
+          count_redo
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation moveMemberToGroup(
+    $access_token: String!,
+    $prev_group: Float,
+    $target_group: Float!,
+    $iduser: String!
+  ) {
+    moveMemberToGroup(
+      access_token: $access_token,
+      prev_group: $prev_group,
+      target_group: $target_group,
+      iduser: $iduser
+    )
+  }
+
+---
+
+query messageGroups(
+    $access_token: String!
+    $pagination: Pagination
+    $after: String
+    $first: Int
+    $before: String
+  ) {
+    messageGroups(
+      access_token: $access_token
+      pagination: $pagination
+      after: $after
+      first: $first
+      before: $before
+    ) {
+      edges {
+        node {
+          _id
+          members
+          last_message
+          last_message_from
+          read
+          timed
+          group {
+            avt
+            name
+            unread
+            last_message
+            timed
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation createDiscussPost(
+    $formCreateDiscussPost: FormCreateDiscussPost!
+    $access_token: String!
+  ) {
+    createDiscussPost(
+      formCreateDiscussPost: $formCreateDiscussPost
+      access_token: $access_token
+    ) {
+      id
+      id_category
+      iduser
+      id_subject
+      id_grade
+    }
+  }
+
+---
+
+mutation moveManyMembersToGroup(
+    $access_token: String!,
+    $prev_group: Float,
+    $target_group: Float!,
+    $member_ids: [Float]!
+  ) {
+    moveManyMembersToGroup(
+      access_token: $access_token,
+      prev_group: $prev_group,
+      target_group: $target_group,
+      member_ids: $member_ids
+    )
+  }
+
+---
+
+mutation saveFirebaseToken(
+  $device_token: String!
+  $platform: Int!
+  $access_token: String!
+  ) {
+    saveFirebaseToken(
+      device_token: $device_token
+      platform: $platform
+      access_token: $access_token
+    ) {
+      topicsToSubscribe
+      topicsToUnsubscribe
+    }
+  }
+
+---
+
+mutation updatePassword(
+    $formUpdatePassword: FormUpdatePassword!
+    $access_token: String!
+  ) {
+    updatePassword(
+      formUpdatePassword: $formUpdatePassword
+      access_token: $access_token
+    )
+  }
+
+---
+
+query getCourse(
+    $id: Float!
+    $id_parent: Float = 0
+    $iduser: String
+    $access_token: String
+  ) {
+    course: getCourse(id: $id, access_token: $access_token) {
+      alias
+      grade
+      subject
+      price
+      name
+      description
+      vip
+      image
+      countCate
+      countFreeContest
+      total_star_course
+      totalContest
+      subject_details {
+        alias
+        title
+        id
+      }
+      doneLesson(iduser: $iduser)
+      progressCourse
+      categories(id_parent: $id_parent) {
+        id
+        id_course
+        is_olm
+        done_lesson_child_cate(iduser: $iduser)
+        course {
+          id
+        }
+        courseware{
+          _id
+          iduser
+        }
+        documents{
+          _id
+          id
+          name
+          link_internal
+        }
+        timedo
+        canDoCate
+        optionsAdvanced {
+          vans
+          hidem
+          s_time
+          o_time
+          e_time
+          timedo
+        }
+        static {
+          time_init
+        }
+        id_subject
+        title
+        type
+        content
+        childrens {
+          id
+          id_course
+          is_olm
+          done_lesson_child_cate(iduser: $iduser)
+          id_subject
+          title
+          type
+          content
+          grade
+          course {
+            id
+          }
+          courseware{
+            _id
+            iduser
+          }
+          documents{
+            _id
+            id
+            name
+            link_internal
+          }
+          timedo
+          canDoCate
+          optionsAdvanced {
+            vans
+            hidem
+            s_time
+            o_time
+            e_time
+            timedo
+            asubmit
+            not_early
+          }
+          static {
+            time_init
+          }
+          childrens {
+            id
+            id_course
+            is_olm
+            done_lesson_child_cate(iduser: $iduser)
+            id_subject
+            title
+            type
+            content
+            grade
+            course {
+              id
+            }
+            courseware{
+              _id
+              iduser
+            }
+            documents{
+              _id
+              id
+              name
+              link_internal
+            }
+            timedo
+            canDoCate
+            optionsAdvanced {
+              vans
+              hidem
+              s_time
+              o_time
+              e_time
+              timedo
+              asubmit
+              not_early
+            }
+            static {
+              time_init
+            }
+          }
+        }
+      }
+    }
+  }
+
+---
+
+mutation deleteCollection(
+    $access_token: String!,
+    $id: String!
+  ) {
+    deleteCollection(
+      access_token: $access_token,
+      id: $id
+    )
+  }
+
+---
+
+mutation updateDiscussComment(
+    $formUpdateDiscussComment: FormUpdateDiscussComment!
+    $_id: String!
+    $access_token: String!
+  ) {
+    updateDiscussComment(
+      formUpdateDiscussComment: $formUpdateDiscussComment
+      _id: $_id
+      access_token: $access_token
+    ) {
+      _id
+      id
+      content
+      json_content
+    }
+  }
+
+---
+
+query listClassesGroupJoin(
+    $access_token: String!
+    $filterClassesGroupJoin: ClassesGroupJoinFilter
+  ){
+    listClassesGroupJoin(access_token: $access_token, filterClassesGroupJoin: $filterClassesGroupJoin){
+      _id
+      id_group
+      status
+      user{
+        _id
+        name
+        username
+        avatarInfo{
+          image
+        }
+      }
+      name
+      role_label
+      role
+      group {
+        _id
+        name
+        grade
+      }
+    }
+  }
+
+---
+
+mutation updateStudentCheckin($_id: String!, $formUpdateStudentCheckin: FormUpdateStudentCheckin!, $access_token: String!) {
+    updateStudentCheckin(_id: $_id, formUpdateStudentCheckin: $formUpdateStudentCheckin, access_token: $access_token) {
+      _id
+    }
+  }
+
+---
+
+mutation updateClassesCourseware(
+  $access_token: String!,
+  $formUpdateClassesCourseware: FormUpdateClassesCourseware!
+) {
+  updateClassesCourseware(
+    access_token: $access_token,
+    formUpdateClassesCourseware: $formUpdateClassesCourseware
+  ) 
+}
+
+---
+
+mutation saveCustomerViewPage($access_token: String!) {
+    saveCustomerViewPage(access_token: $access_token) 
+  }
+
+---
+
+mutation updateManyClassesStudent($formUpdateManyClassesStudent: FormUpdateManyClassesStudent!, $list_member_id: [Float]!, $access_token: String!) {
+    updateManyClassesStudent(formUpdateManyClassesStudent: $formUpdateManyClassesStudent, list_member_id: $list_member_id, access_token:$access_token )
+  }
+
+---
+
+mutation createCollectionItem($formCreateCollectionItem: FormCreateCollectionItem!, $access_token: String!) {
+    createCollectionItem(formCreateCollectionItem: $formCreateCollectionItem, access_token: $access_token) {
+      id_cate
+      type
+      id_collection
+    }
+  }
+
+---
+
+mutation createPost(
+    $formCreatePost: FormCreatePost!
+    $access_token: String!
+  ) {
+    createPost(
+      formCreatePost: $formCreatePost
+      access_token: $access_token
+    ) {
+      id_parent
+      json_content
+    }
+  }
+
+---
+
+mutation updateClassesGroup(
+    $access_token: String!,
+    $formUpdateClassesGroup: FormUpdateClassesGroup!
+  ) {
+    updateClassesGroup(
+      access_token: $access_token,
+      formUpdateClassesGroup: $formUpdateClassesGroup
+    )
+  }
+
+---
+
+query fetchListItemAvatar($typeUser: EnumTypeRoleAvatar!) {
+    fetchListItemAvatar(typeUser: $typeUser) {
+        image
+        _id
+      }
+    }
+
+---
+
+mutation createClassesGroupJoin(
+    $access_token: String!,
+    $formCreateClassesGroupJoin: FormCreateClassesGroupJoin!
+  ) {
+    createClassesGroupJoin(
+      access_token: $access_token,
+      formCreateClassesGroupJoin: $formCreateClassesGroupJoin
+    ) {
+      _id
+    }
+  }
+
+---
+
+query checkUsernameExists($username: String!) {
+      checkUsernameExists(username: $username)
+  }
+
+---
+
+mutation createMemberToGroup($access_token: String!, $formCreateMemberToGroup: FormCreateMemberToGroup!){
+    createMemberToGroup(access_token: $access_token, formCreateMemberToGroup: $formCreateMemberToGroup)
+  }
+
+---
+
+mutation createManyClassesGroup($formCreateManyClassesGroup: [FormCreateClassesGroup]!, $access_token: String!) {
+    createManyClassesGroup(formCreateManyClassesGroup: $formCreateManyClassesGroup, access_token: $access_token) {
+      iduser
+      name
+      grade
+      _id
+    }
+  }
+
+---
+
+query fetchClassesStudent(
+      $access_token: String!
+      $filter: FilterClassesStudent!
+      $pagination: Pagination
+      $after: String
+      $first: Int
+      $before: String
+      $last: Int
+  ) {
+    fetchClassesStudent(
+        access_token: $access_token,
+        filter: $filter,
+        pagination: $pagination,
+        after: $after,
+        first: $first,
+        before : $before,
+        last : $last
+    ) {
+      edges{
+        node {
+          _id
+          name
+          roleboss
+          username
+          iduser
+          id_group
+          name_group
+          password
+          user{
+            id_user
+            birthday
+            idcode
+            avatarInfo{
+              image
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+mutation createNotify($frmNotify: FrmNotify!, $access_token: String!) {
+    createNotify(frmNotify: $frmNotify, access_token: $access_token) {
+      _id
+      tenant
+      from
+      to_user
+      to_group
+      to_school
+      platform
+      title
+      message
+      url
+      type
+      image
+      status
+      created
+      deleted
+    }
+  }
+
+---
+
+mutation updateTeacherCategories(
+    $formUpdateTeacherCategories: FormUpdateCategories!,
+    $access_token: String!,
+    $id_cate: Float!
+  ) {
+    updateTeacherCategories(
+      formUpdateTeacherCategories: $formUpdateTeacherCategories
+      access_token: $access_token,
+      id_cate: $id_cate
+    ) {
+      title
+      id
+    }
+  }
+
+---
+
+query getClasses(
+    $id: Float!
+    $access_token: String!
+    $is_listStudent: Boolean = false
+  ) {
+    getClasses(id: $id, access_token: $access_token) {
+      _id
+      iduser
+      name
+      grade
+      countStudent
+      teacher
+      listStudent @include(if: $is_listStudent) {
+        iduser
+        name
+        username
+        id_group
+        name_group
+        created
+        roleboss
+      }
+      groupRole {
+        role
+        subjects {
+          alias
+          title
+        }
+        user {
+          _id
+          name
+          username
+          avatarInfo{
+            image
+          }
+        }
+      }
+    }
+  }
+
+---
+
+mutation deleteDiscussPost(
+    $id_post: String!
+    $access_token: String!
+  ) {
+    deleteDiscussPost(
+      id_post: $id_post
+      access_token: $access_token
+    ) {
+      _id
+    }
+  }
+
+---
+
+mutation createStudentCheckin($formCreateStudentCheckin: FormCreateStudentCheckin!, $access_token: String!, $send_message_to_parent: Boolean) {
+    createStudentCheckin(formCreateStudentCheckin: $formCreateStudentCheckin, access_token: $access_token, send_message_to_parent: $send_message_to_parent) {
+      _id
+    } 
+  }
+
+---
+
+mutation upsertZoomLog($formZoomLog: FormZoomLog!, $access_token: String!, $role_type: String!) {
+    upsertZoomLog: upsertZoomLog(formZoomLog: $formZoomLog, access_token: $access_token, role_type: $role_type) {
+      _id
+    }
+  }
+
+---
+
+mutation duplicateTeacherCategories(
+  $access_token: String!,
+  $id_cate: Float!,
+  $new_title: String!
+  ) {
+    duplicateTeacherCategories(
+      access_token: $access_token,
+      id_cate: $id_cate,
+      new_title: $new_title
+    ) {
+      title
+      id
+    }
+  }
+
+---
+
+query fetchListFriend(
+    $filter: ListFriendFilter!
+    $pagination: Pagination
+    $access_token: String
+    $after: String
+    $first: Int = 10
+    $before: String
+    $last: Int
+    $id_friend: String
+  ) {
+    fetchListFriend(
+      filter: $filter
+      pagination: $pagination
+      access_token: $access_token
+      after: $after
+      first: $first
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          _id
+          iduser
+          idfriend
+          friend_name
+          friend_username
+          total_invitations
+          friendTmp {
+            _id
+            username
+            id_user
+            name
+            iTeacher
+            totalFriends
+            avatarInfo{
+              image
+            }
+            messageGroup {
+              _id
+              group {
+                avt
+                name
+                unread
+              }
+            }
+            isFriend(id_friend: $id_friend) {
+              isFriend
+              myInvitation
+              yourInvitation
+              noneFriend
+            }
+          }
+          userTmp {
+            _id
+            id_user
+            name
+            username
+            iTeacher
+            totalFriends
+            avatarInfo{
+              image
+            }
+            messageGroup {
+              _id
+              group {
+                avt
+                name
+                unread
+              }
+            }
+            isFriend(id_friend: $id_friend) {
+              isFriend
+              myInvitation
+              yourInvitation
+              noneFriend
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query courses(
+    $filter: CourseFilter!
+    $access_token: String!
+    $pagination: Pagination
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+  ) {
+    courses(
+        access_token: $access_token,
+        filter: $filter,
+        pagination : $pagination,
+        after: $after,
+        first: $first,
+        before : $before,
+        last : $last
+    ) {
+      edges{
+        node {
+          id
+          name
+          subject
+          image
+          grade
+          description
+          countCate
+          totalContest
+          total_star_course
+          subject_details {
+            id
+            title
+            alias
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query getClassesCourseware(
+  $_id: Float!,
+  $access_token: String!) {
+  getClassesCourseware:
+    getClassesCourseware(
+      _id: $_id,
+      access_token: $access_token) {
+    _id
+    title
+    cate {
+      type
+      course {
+      	id
+      }
+      courseware{
+        _id
+        iduser
+      }
+      documents{
+        name
+        link_internal
+      }
+      timedo
+      canDoCate
+    }
+    options (access_token: $access_token) {
+      name
+      label
+      type
+      value
+      description
+      children {
+        name
+        label
+        type
+        value
+        description
+      }
+    }
+    date_assigned
+    expired
+    _liststudent
+  }
+}
+
+---
+
+query v2GetUser(
+    $access_token: String
+    $iduser: String
+  ) {
+    v2GetUser(access_token: $access_token, iduser: $iduser) {
+      _id
+      id_user
+      name
+      avatarInfo{
+        image
+        _id
+      }
+      username
+      totalFriends
+      iAdmin
+      iCollaborator
+      iCTV
+      iCTVHS
+      iVIP
+      iTeacher
+      iOLM
+      iSchoolManagement
+      notchat
+      isFriend {
+        isFriend
+        myInvitation
+        yourInvitation
+        noneFriend
+      }
+      messageGroup {
+        _id
+        group {
+          avt
+          name
+          unread
+        }
+      }
+      starAllYearOfUser
+      statUser {
+        count_stat2
+        total_score
+      }
+      listAmountMedal {
+        medal_0
+        medal_1
+        medal_2
+        medal_3
+        medal_4
+        medal_5
+        medal_6
+      }
+    }
+  }
+
+---
+
+query listPost(
+    $filter: EntriesPostFilter
+  ) {
+    listPost(
+      filter: $filter
+    ) {
+      id
+      title
+      des
+      create_time
+      image
+    }
+  }
+
+---
+
+query listParentsOfGroup($access_token: String!, $id_group: Float!) {
+  listParentsOfGroup(access_token: $access_token, id_group: $id_group) {
+    id_parent
+    id_child
+    parent {
+      name
+    }
+    child {
+      name
+    }
+  }
+}
+
+---
+
+mutation createMessage(
+    $access_token: String!
+    $formCreateMessage: FormCreateMessage!
+  ) {
+    createMessage(
+      access_token: $access_token
+      formCreateMessage: $formCreateMessage
+    ) {
+      _id
+      read
+      timed
+      group {
+        _id
+        name
+        last_message
+        last_message_from
+        timed
+      }
+    }
+  }
+
+---
+
+query listClassesGroup(
+    $access_token: String!
+    $id_cate: Float!
+    $filter: ClassesGroupFilter!
+    $pagination: Pagination
+    $after: String
+    $first: Int
+    $before: String
+    $last: Int
+  ) {
+    listClassesGroup(
+      access_token: $access_token
+      filter: $filter
+      pagination: $pagination
+      after: $after
+      first: $first
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          _id
+          grade
+          name
+          countStudent
+          permission
+          can_update
+          can_manage
+          courseware(id_cate: $id_cate) {
+					timed
+        }
+          user {
+            name
+            username
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+
+---
+
+query v2ListSubjectNew(
+    $filter: SubjectNewFilter!
+    $pagination: Pagination
+    $first: Int
+    $after: String
+    $before: String
+    $last: Int
+  ) {
+    featureCourses: v2ListSubjectNew(
+      filter: $filter
+      pagination: $pagination
+      first: $first
+      after: $after
+      before: $before
+      last: $last
+    ) {
+      edges {
+        node {
+          course {
+            id
+            name
+            image
+            grade
+            description
+            countCate
+            totalContest
+            total_star_course
+            doneLesson
+            progressCourse
+            subject_details {
+              id
+              title
+              alias
+            }
+          }
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+
+---
+
+mutation updateMessage(
+    $read_all: Boolean = true
+    $id_group: String
+    $access_token: String!
+  ) {
+    updateMessage(
+      read_all: $read_all
+      id_group: $id_group
+      access_token: $access_token
+    )
+  }
+
+---
+
+query listGroupOfStudent(
+    $access_token: String!
+  ) {
+    listGroupOfStudent(
+      access_token: $access_token
+    ) {
+      _id
+      id_school
+      name
+      group_name
+      countStudent
+      grade
+      zoom
+      meet
+      user {
+        _id
+        username
+        id_user
+        name
+        avatarInfo{
+          image
+        }
+      }
+    }
+  }
+
+---
+
+query getRelatedLessons(
+    $id_cate: Float!
+    $access_token: String
+    $id_lesson: Float
+    $iduser: String
+  ) {
+    getRelatedLessons(
+      id_cate: $id_cate
+      access_token: $access_token
+      id_lesson: $id_lesson
+    ) {
+      id
+      id_course
+      _id
+      title
+      grade
+      is_olm
+      id_subject_qa
+      id_subject
+      type
+      id_parent
+      path_cate
+      json_content
+      content
+      content2
+      type
+      ordered
+      max_star_lesson
+      course{
+        id
+      }
+      courseware{
+        _id
+        iduser
+      }
+      documents{
+        name
+        link_internal
+      }
+      timedo
+      canDoCate
+      optionsAdvanced {
+        vans
+        hidem
+        s_time
+        o_time
+        e_time
+        timedo
+        asubmit
+        not_early
+      }
+      canRedoCate
+      star_user_topic(iduser: $iduser)
+      done_lesson_child_cate(iduser: $iduser)
+      total_star_topic
+      static {
+        score
+        star
+        score_10
+        date_end
+        ended
+        correct
+        wrong
+        missed
+        time_spent
+        current_time
+        labelStatic
+        time_init
+      }
+    }
+  }
+
+---
+
+query listQuestionsByIds(
+    $ids: [Float]!
+  ) {
+    listQuestionsByIds(ids: $ids) {
+      _id
+      id
+      q_type
+      static_title
+      json_content
+      question_error
+      lock_position
+      is_allow_input_latex
+    }
+  }
+
+---
+
+query v2ListSubject(
+    $grade: Int
+  ) {
+    v2ListSubject(grade: $grade) {
+      id
+      title
+      alias
+    }
+  }
+
+---
+
+mutation deleteNotify($_id: String!, $access_token: String!) {
+    deleteNotify(_id: $_id, access_token: $access_token)
+  }
+
+---
+
+mutation updateClassesGroupRole($access_token: String!, $formUpdateClassesGroupRole: FormUpdateClassesGroupRole!){
+    updateClassesGroupRole(access_token: $access_token, formUpdateClassesGroupRole: $formUpdateClassesGroupRole)
+  }
+
+---
+
+mutation saveStatistic($formSaveStatistic: FormSaveStatistic!, $access_token: String!) {
+    saveStatistic(formSaveStatistic: $formSaveStatistic, access_token: $access_token) {
+      _id
+    }
+  }
+
+---
+
+mutation updateLeaveRequest(
+    $access_token: String!
+    $formUpdateLeaveRequest: FormUpdateLeaveRequest!
+    $_id: String!
+  ) {
+    updateLeaveRequest(
+      access_token: $access_token
+      formUpdateLeaveRequest: $formUpdateLeaveRequest
+      _id: $_id
+    ) {
+      status
+      updated
+    }
+  }
+
+---
+
+mutation deleteTeacherStatistic(
+    $id_cate: Float!
+    $access_token: String!
+    $iduser: String
+  ) {
+    deleteTeacherStatistic: deleteTeacherStatistic(
+      id_cate: $id_cate
+      access_token: $access_token
+      iduser: $iduser
+    )
+  }
+
+---
+
+query getPost(
+    $id: Float!
+  ) {
+    getPost(
+      id: $id
+    ) {
+      id
+      title
+      des
+      url
+      create_time
+      json_content
+      image
+      user {
+        _id
+        id_user
+        name
+        username
+        avatarInfo{
+          image
+        }
+      }
+    }
+  }
+
+---
+
+mutation updateNoti(
+    $access_token: String!,
+    $formUpdateNoti: FormUpdateNoti!) {
+    updateNoti(
+      formUpdateNoti: $formUpdateNoti,
+      access_token: $access_token
+    )
+  }
+
+---
+
+mutation createDiscussActionPost(
+    $formCreateDiscussActionPost: FormCreateDiscussActionPost!
+    $access_token: String!
+  ) {
+    createDiscussActionPost(
+      formCreateDiscussActionPost: $formCreateDiscussActionPost
+      access_token: $access_token
+    ) {
+      id
+      typed
+      iduser
+    }
+  }
+
+---
+
+mutation deleteClassesCourseware(
+  $access_token: String!,
+  $_id: Float!
+) {
+  deleteClassesCourseware(
+    access_token: $access_token,
+    _id: $_id
+  )
+}
+
+---
+
+mutation registerAccount2(
+    $type_user: String!
+    $access_token: String!
+  ) {
+    registerAccount2(
+      type_user: $type_user
+      access_token: $access_token
+    )
+  }
+
+---
+
+query getClasses(
+    $id: Float!
+    $access_token: String!
+  ) {
+    getClasses(id: $id, access_token: $access_token) {
+      _id
+      id_school
+      iduser
+      id_school
+      school_year
+      permission
+      isPersonalClassGroup
+      code_olm
+      can_update
+      can_update_2
+      can_manage
+      name
+      group_name
+      grade
+      countStudent
+      teacher
+      meet
+      emailzoom
+      passzoom
+      zoom
+      spasszoom
+      groupJoin{
+        iduser
+      }
+      groupRole {
+        role
+        subjects {
+          alias
+          title
+        }
+        user {
+          name
+          username
+          avatarInfo{
+            image
+          }
+        }
+      }
+    }
+  }

@@ -1,0 +1,786 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bell, LogIn, LogOut, Moon, Plus, RefreshCw, Search, ShieldCheck, Sun, Terminal, Users } from 'lucide-react';
+import { OLM_QUERIES, OLM_URLS } from './config/olmEndpoints';
+import { olmClient, type TransportMode } from './api/olmClient';
+import type {
+  AppTab,
+  OlmClassGroup,
+  OlmCourse,
+  OlmDiscussPost,
+  OlmFriend,
+  OlmNewsPost,
+  OlmRecentStat,
+  OlmSubject,
+  OlmUser,
+  OlmVipPackage,
+} from './types/olm';
+import { LottiePlayer } from './components/LottiePlayer';
+import { MathHtml } from './components/MathHtml';
+import { LoginModal } from './components/LoginModal';
+import { CourseViewerModal } from './components/CourseViewerModal';
+import { InspectorDrawer } from './components/InspectorDrawer';
+import { NotificationsModal } from './components/NotificationsModal';
+import { QaDetailModal } from './components/QaDetailModal';
+import { ClassDetailModal } from './components/ClassDetailModal';
+
+const NAV_TABS: Array<{ id: AppTab; label: string; icon: string; activeIcon: string }> = [
+  { id: 'dashboard', label: 'Trang chủ', icon: './assets/icons/app/dashboard.svg', activeIcon: './assets/icons/app/dashboard-selected.svg' },
+  { id: 'courses', label: 'Khóa học', icon: './assets/icons/app/course.svg', activeIcon: './assets/icons/app/course-selected.svg' },
+  { id: 'materials', label: 'Học liệu', icon: './assets/icons/app/learning-materials.svg', activeIcon: './assets/icons/app/learning-materials-selected.svg' },
+  { id: 'assignments', label: 'Bài tập', icon: './assets/icons/app/assignment.svg', activeIcon: './assets/icons/app/assignment-selected.svg' },
+  { id: 'qa', label: 'Hỏi đáp', icon: './assets/icons/app/question.svg', activeIcon: './assets/icons/app/question-selected.svg' },
+  { id: 'room', label: 'Lớp học', icon: './assets/icons/app/room.svg', activeIcon: './assets/icons/app/room-selected.svg' },
+  { id: 'profile', label: 'Cá nhân', icon: './assets/icons/app/profile.svg', activeIcon: './assets/icons/app/profile-selected.svg' },
+];
+
+const RANK_BADGES = [
+  { key: 'preschool', label: 'Mầm non', img: './assets/icons/achievement/rank-preschool.png', minStars: 0 },
+  { key: 'newbie', label: 'Tân binh', img: './assets/icons/achievement/rank-newbie.png', minStars: 50 },
+  { key: 'diligent', label: 'Chăm chỉ', img: './assets/icons/achievement/rank-diligent.png', minStars: 200 },
+  { key: 'wise', label: 'Thông thái', img: './assets/icons/achievement/rank-wise.png', minStars: 600 },
+  { key: 'master', label: 'Cao thủ', img: './assets/icons/achievement/rank-master.png', minStars: 1500 },
+  { key: 'grandmaster', label: 'Đại kiện tướng', img: './assets/icons/achievement/rank-grandmaster.png', minStars: 4000 },
+  { key: 'champion', label: 'Quán quân', img: './assets/icons/achievement/rank-champion.png', minStars: 10000 },
+];
+
+export function App() {
+  const [tab, setTab] = useState<AppTab>('dashboard');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    localStorage.getItem('olm_twin_theme') === 'dark' ? 'dark' : 'light'
+  );
+  const [transport, setTransport] = useState<TransportMode>(() => olmClient.getTransportMode());
+  const [selectedGrade, setSelectedGrade] = useState<number>(8);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
+  const [courseSearch, setCourseSearch] = useState('');
+
+  const [subjects, setSubjects] = useState<OlmSubject[]>([]);
+  const [courses, setCourses] = useState<OlmCourse[]>([]);
+  const [myCourses, setMyCourses] = useState<OlmCourse[]>([]);
+  const [newsPosts, setNewsPosts] = useState<OlmNewsPost[]>([]);
+  const [vipPackages, setVipPackages] = useState<OlmVipPackage[]>([]);
+  const [user, setUser] = useState<OlmUser | null>(null);
+  const [friends, setFriends] = useState<OlmFriend[]>([]);
+  const [recentStats, setRecentStats] = useState<OlmRecentStat[]>([]);
+  const [groups, setGroups] = useState<OlmClassGroup[]>([]);
+  const [discussPosts, setDiscussPosts] = useState<OlmDiscussPost[]>([]);
+  const [notiCount, setNotiCount] = useState<number>(0);
+
+  const [loadingPublic, setLoadingPublic] = useState(false);
+  const [loadingPrivate, setLoadingPrivate] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [notiOpen, setNotiOpen] = useState(false);
+  const [activeCourse, setActiveCourse] = useState<OlmCourse | null>(null);
+  const [activeQaPost, setActiveQaPost] = useState<OlmDiscussPost | null>(null);
+  const [qaComposeOpen, setQaComposeOpen] = useState(false);
+  const [activeGroup, setActiveGroup] = useState<OlmClassGroup | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('olm_twin_theme', theme);
+  }, [theme]);
+
+  const loadPublicData = useCallback(async (grade: number) => {
+    setLoadingPublic(true);
+    const [subjRes, recRes, newsRes, vipRes] = await Promise.all([
+      olmClient.graphql<{ listSubject?: OlmSubject[] }>(OLM_QUERIES.listSubject, { grade }),
+      olmClient.graphql<{ recommendCourses?: OlmCourse[] }>(OLM_QUERIES.recommendCourses, {
+        grades: [grade],
+        featured: 1,
+      }),
+      olmClient.graphql<{ listPost?: OlmNewsPost[] }>(OLM_QUERIES.listPost, { filter: {} }),
+      olmClient.graphql<{ v2getListDetailPackageVip?: OlmVipPackage[] }>(
+        OLM_QUERIES.v2getListDetailPackageVip,
+        { durations: ['1_month', '3_months', '6_months', '1_year'] }
+      ),
+    ]);
+
+    if (subjRes.data?.listSubject) setSubjects(subjRes.data.listSubject);
+    if (recRes.data?.recommendCourses) setCourses(recRes.data.recommendCourses);
+    if (newsRes.data?.listPost) setNewsPosts(newsRes.data.listPost);
+    if (vipRes.data?.v2getListDetailPackageVip) setVipPackages(vipRes.data.v2getListDetailPackageVip);
+    setLoadingPublic(false);
+  }, []);
+
+  const loadAuthenticatedData = useCallback(async () => {
+    const token = olmClient.getAccessToken();
+    if (!token) {
+      setUser(null);
+      setMyCourses([]);
+      setRecentStats([]);
+      setGroups([]);
+      setDiscussPosts([]);
+      setFriends([]);
+      setNotiCount(0);
+      return;
+    }
+
+    setLoadingPrivate(true);
+    const uid = olmClient.getUserId();
+    const [userRes, myCourseRes, statsRes, groupRes, discussRes, notiRes, friendRes] = await Promise.all([
+      olmClient.graphql<{ v2GetUser?: OlmUser }>(OLM_QUERIES.v2GetUser, {
+        access_token: token,
+        ...(uid ? { iduser: uid } : {}),
+      }),
+      olmClient.graphql<{ myCourses?: { edges?: Array<{ node?: { course?: OlmCourse } }> } }>(
+        OLM_QUERIES.getListMyCourse,
+        { access_token: token, filter: {}, first: 12 }
+      ),
+      olmClient.graphql<{ listRecentStatistics?: OlmRecentStat[] }>(
+        OLM_QUERIES.listRecentStatistics,
+        { access_token: token }
+      ),
+      olmClient.graphql<{ listGroupOfStudent?: OlmClassGroup[] }>(
+        OLM_QUERIES.listGroupOfStudent,
+        { access_token: token }
+      ),
+      olmClient.graphql<{ listDiscussPost?: { edges?: Array<{ node?: OlmDiscussPost }> } }>(
+        OLM_QUERIES.listDiscussPost,
+        { access_token: token, filter: {}, first: 15 }
+      ),
+      olmClient.graphql<{ countNoti?: number }>(OLM_QUERIES.countNoti, {
+        access_token: token,
+        status: 0,
+      }),
+      olmClient.graphql<{ fetchListFriend?: { edges?: Array<{ node?: OlmFriend }> } }>(
+        OLM_QUERIES.fetchListFriend,
+        { access_token: token, filter: {}, first: 15 }
+      ),
+    ]);
+
+    if (userRes.data?.v2GetUser) setUser(userRes.data.v2GetUser);
+    if (myCourseRes.data?.myCourses?.edges) {
+      setMyCourses(
+        myCourseRes.data.myCourses.edges.map((e) => e.node?.course).filter((c): c is OlmCourse => Boolean(c))
+      );
+    }
+    if (statsRes.data?.listRecentStatistics) setRecentStats(statsRes.data.listRecentStatistics);
+    if (groupRes.data?.listGroupOfStudent) setGroups(groupRes.data.listGroupOfStudent);
+    if (discussRes.data?.listDiscussPost?.edges) {
+      setDiscussPosts(
+        discussRes.data.listDiscussPost.edges.map((e) => e.node).filter((p): p is OlmDiscussPost => Boolean(p))
+      );
+    }
+    if (typeof notiRes.data?.countNoti === 'number') setNotiCount(notiRes.data.countNoti);
+    if (friendRes.data?.fetchListFriend?.edges) {
+      setFriends(
+        friendRes.data.fetchListFriend.edges.map((e) => e.node).filter((f): f is OlmFriend => Boolean(f))
+      );
+    }
+
+    setLoadingPrivate(false);
+  }, []);
+
+  useEffect(() => {
+    loadPublicData(selectedGrade);
+  }, [selectedGrade, loadPublicData]);
+
+  useEffect(() => {
+    loadAuthenticatedData();
+  }, [loadAuthenticatedData]);
+
+  const filteredCourses = useMemo(() => {
+    const source = myCourses.length > 0 && tab === 'dashboard' ? myCourses : courses;
+    return source.filter((c) => {
+      const matchSubj = !selectedSubjectId || c.subject_details?.id === selectedSubjectId;
+      const matchQuery = !courseSearch.trim() || c.name.toLowerCase().includes(courseSearch.trim().toLowerCase());
+      return matchSubj && matchQuery;
+    });
+  }, [courses, myCourses, selectedSubjectId, courseSearch, tab]);
+
+  const currentRank = useMemo(() => {
+    const stars = user?.starAllYearOfUser ?? 0;
+    let chosen = RANK_BADGES[0];
+    for (const r of RANK_BADGES) {
+      if (stars >= r.minStars) chosen = r;
+    }
+    return chosen;
+  }, [user]);
+
+  function toggleTransport() {
+    const next: TransportMode = transport === 'direct' ? 'proxy' : 'direct';
+    olmClient.setTransportMode(next);
+    setTransport(next);
+    loadPublicData(selectedGrade);
+    loadAuthenticatedData();
+  }
+
+  function handleLogout() {
+    olmClient.setAccessToken('', '');
+    loadAuthenticatedData();
+  }
+
+  return (
+    <div className="olm-viewport">
+      <div className="olm-shell">
+        <header className="olm-topbar">
+          <div className="olm-topbar-brand">
+            <img src="./assets/icons/app/olm.svg" alt="OLM" className="olm-topbar-logo" />
+            <span className="olm-badge">v2.0.0 Twin</span>
+          </div>
+          <div className="olm-topbar-actions">
+            <button
+              className="olm-icon-btn"
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              title="Đổi giao diện Sáng / Tối"
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
+
+            <button
+              className="olm-icon-btn"
+              onClick={() => {
+                loadPublicData(selectedGrade);
+                loadAuthenticatedData();
+              }}
+              title="Tải lại từ server OLM"
+            >
+              <RefreshCw size={15} />
+            </button>
+
+            {user ? (
+              <button className="olm-icon-btn primary" onClick={() => setNotiOpen(true)} title="Thông báo">
+                <Bell size={14} />
+                <span>{notiCount}</span>
+              </button>
+            ) : (
+              <button className="olm-icon-btn primary" onClick={() => setLoginOpen(true)}>
+                <LogIn size={14} />
+                <span>Đăng nhập</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        <main className="olm-main">
+          {tab === 'dashboard' && (
+            <>
+              <section className="olm-card olm-hero">
+                <div>
+                  <h2>{user?.name ? `Chào ${user.name}!` : 'Chào mừng đến với OLM'}</h2>
+                  <p>
+                    {user
+                      ? `${user.starAllYearOfUser ?? 0} sao · ${user.statUser?.total_score ?? 0} điểm · Hạng ${currentRank.label}`
+                      : 'Kết nối trực tiếp https://beta.olm.vn/graphql (chế độ khách hoặc đăng nhập token)'}
+                  </p>
+                </div>
+                <img src="./assets/icons/afternoon-sun.svg" alt="" style={{ width: 52, height: 52 }} />
+              </section>
+
+              <section className="olm-card">
+                <div className="olm-section-header">
+                  <h3 className="olm-section-title">Chọn khối lớp</h3>
+                  <span className="olm-badge orange">Lớp {selectedGrade}</span>
+                </div>
+                <div className="olm-chip-row">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
+                    <button
+                      key={g}
+                      className={`olm-chip ${selectedGrade === g ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedGrade(g);
+                        setSelectedSubjectId(null);
+                      }}
+                    >
+                      Lớp {g}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="olm-card">
+                <div className="olm-section-header">
+                  <h3 className="olm-section-title">Khóa học nổi bật ({filteredCourses.length})</h3>
+                  <button className="olm-icon-btn" onClick={() => setTab('courses')}>
+                    Xem tất cả
+                  </button>
+                </div>
+                {loadingPublic ? (
+                  <LottiePlayer src="./assets/animations/loading.json" size={76} />
+                ) : filteredCourses.length > 0 ? (
+                  <div className="olm-course-grid">
+                    {filteredCourses.slice(0, 6).map((c) => (
+                      <button key={c.id} className="olm-course-card" onClick={() => setActiveCourse(c)}>
+                        <img
+                          className="olm-course-thumb"
+                          src={c.image || './icon.png'}
+                          alt={c.name}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = './icon.png';
+                          }}
+                        />
+                        <div>
+                          <h4 className="olm-course-title">{c.name}</h4>
+                          <div className="olm-course-meta">
+                            <span>Lớp {c.grade}</span>
+                            {c.subject_details?.title && <span>· {c.subject_details.title}</span>}
+                            {c.countCate !== undefined && <span>· {c.countCate} bài</span>}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="olm-empty">
+                    <img src="./assets/icons/empty-state.svg" alt="" />
+                    <div>Không có khóa học cho khối lớp này.</div>
+                  </div>
+                )}
+              </section>
+
+              {newsPosts.length > 0 && (
+                <section className="olm-card">
+                  <div className="olm-section-header">
+                    <h3 className="olm-section-title">Tin tức OLM</h3>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {newsPosts.slice(0, 4).map((post) => (
+                      <div key={post.id} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                        {post.image && (
+                          <img
+                            src={post.image}
+                            alt=""
+                            style={{ width: 64, height: 48, borderRadius: 8, objectFit: 'cover' }}
+                          />
+                        )}
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700 }}>{post.title}</div>
+                          {post.des && (
+                            <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)' }}>
+                              {post.des.slice(0, 80)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+
+          {tab === 'courses' && (
+            <>
+              <section className="olm-card">
+                <div className="olm-section-header">
+                  <h3 className="olm-section-title">Khóa học Lớp {selectedGrade}</h3>
+                  <span className="olm-badge">{filteredCourses.length} khóa</span>
+                </div>
+                <div style={{ position: 'relative', marginBottom: 10 }}>
+                  <Search size={15} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--olm-text-muted)' }} />
+                  <input
+                    className="olm-input"
+                    style={{ paddingLeft: 32 }}
+                    placeholder="Tìm tên khóa học..."
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                  />
+                </div>
+                <div className="olm-chip-row" style={{ marginBottom: 8 }}>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
+                    <button
+                      key={g}
+                      className={`olm-chip ${selectedGrade === g ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedGrade(g);
+                        setSelectedSubjectId(null);
+                      }}
+                    >
+                      Lớp {g}
+                    </button>
+                  ))}
+                </div>
+                <div className="olm-chip-row">
+                  <button
+                    className={`olm-chip ${selectedSubjectId === null ? 'active' : ''}`}
+                    onClick={() => setSelectedSubjectId(null)}
+                  >
+                    Tất cả môn
+                  </button>
+                  {subjects.map((s) => (
+                    <button
+                      key={s.id}
+                      className={`olm-chip ${selectedSubjectId === s.id ? 'active' : ''}`}
+                      onClick={() => setSelectedSubjectId(s.id)}
+                    >
+                      {s.title}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <div className="olm-course-grid">
+                {loadingPublic ? (
+                  <div className="olm-card">
+                    <LottiePlayer src="./assets/animations/loading.json" size={76} />
+                  </div>
+                ) : (
+                  filteredCourses.map((c) => (
+                    <button key={c.id} className="olm-course-card" onClick={() => setActiveCourse(c)}>
+                      <img
+                        className="olm-course-thumb"
+                        src={c.image || './icon.png'}
+                        alt={c.name}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src = './icon.png';
+                        }}
+                      />
+                      <div>
+                        <h4 className="olm-course-title">{c.name}</h4>
+                        <div className="olm-course-meta">
+                          <span>Lớp {c.grade}</span>
+                          {c.subject_details?.title && <span>· {c.subject_details.title}</span>}
+                          {c.totalContest !== undefined && <span>· {c.totalContest} bài tập</span>}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
+          {tab === 'materials' && (
+            <section className="olm-card">
+              <div className="olm-section-header">
+                <h3 className="olm-section-title">Học liệu theo môn (Lớp {selectedGrade})</h3>
+                <span className="olm-badge green">{subjects.length} môn</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {subjects.map((s) => (
+                  <button
+                    key={s.id}
+                    className="olm-card"
+                    style={{ padding: 12, textAlign: 'left', cursor: 'pointer', boxShadow: 'none' }}
+                    onClick={() => {
+                      setSelectedSubjectId(s.id);
+                      setTab('courses');
+                    }}
+                  >
+                    <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>{s.title}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)' }}>
+                      Môn ID #{s.id} · Khối {selectedGrade}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {tab === 'assignments' && (
+            <section className="olm-card">
+              <div className="olm-section-header">
+                <h3 className="olm-section-title">Bài tập & Thống kê gần đây</h3>
+                <img src="./assets/icons/app/assigned-homework.svg" alt="" style={{ width: 24, height: 24 }} />
+              </div>
+              {!user ? (
+                <div className="olm-empty">
+                  <img src="./assets/icons/empty-state.svg" alt="" />
+                  <div style={{ marginBottom: 10 }}>Đăng nhập bằng access_token OLM để tải danh sách bài tập đã giao và điểm số.</div>
+                  <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
+                    Đăng nhập ngay
+                  </button>
+                </div>
+              ) : loadingPrivate ? (
+                <LottiePlayer src="./assets/animations/loading.json" size={76} />
+              ) : recentStats.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {recentStats.map((st, idx) => (
+                    <div key={idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <strong style={{ fontSize: 13 }}>{st.cate?.title || 'Bài luyện tập'}</strong>
+                        <span className="olm-badge green">
+                          {st.score_10 !== undefined ? `${st.score_10} điểm` : 'Đã làm'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 4 }}>
+                        Lớp {st.cate?.grade ?? '?'} · {st.cate?.static?.time_init || ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="olm-empty">
+                  <img src="./assets/icons/empty-state.svg" alt="" />
+                  <div>Chưa có thống kê bài tập gần đây.</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'qa' && (
+            <section className="olm-card">
+              <div className="olm-section-header">
+                <h3 className="olm-section-title">Hỏi đáp cộng đồng OLM</h3>
+                {user ? (
+                  <button className="olm-icon-btn primary" onClick={() => setQaComposeOpen(true)}>
+                    <Plus size={14} /> Đặt câu hỏi
+                  </button>
+                ) : (
+                  <span className="olm-badge">KaTeX Math</span>
+                )}
+              </div>
+              {!user ? (
+                <div className="olm-empty">
+                  <img src="./assets/icons/empty-state.svg" alt="" />
+                  <div style={{ marginBottom: 10 }}>Query <code>listDiscussPost</code> yêu cầu <code>access_token</code> của tài khoản OLM.</div>
+                  <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
+                    Nhập access_token
+                  </button>
+                </div>
+              ) : loadingPrivate ? (
+                <LottiePlayer src="./assets/animations/loading.json" size={76} />
+              ) : discussPosts.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {discussPosts.map((p) => (
+                    <button
+                      key={p._id}
+                      className="olm-card"
+                      style={{ padding: 12, boxShadow: 'none', textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                      onClick={() => setActiveQaPost(p)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                        <strong>{p.user?.name || p.user?.username || 'Thành viên OLM'}</strong>
+                        <span style={{ color: 'var(--olm-text-muted)' }}>
+                          {p.answers ?? 0} trả lời · {p.like ?? 0} thích
+                        </span>
+                      </div>
+                      {p.title && <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 4 }}>{p.title}</div>}
+                      <MathHtml content={p.json_content || ''} />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="olm-empty">
+                  <img src="./assets/icons/empty-state.svg" alt="" />
+                  <div>Không có bài hỏi đáp nào.</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'room' && (
+            <section className="olm-card">
+              <div className="olm-section-header">
+                <h3 className="olm-section-title">Lớp học của tôi</h3>
+                <span className="olm-badge">{groups.length} lớp</span>
+              </div>
+              {!user ? (
+                <div className="olm-empty">
+                  <img src="./assets/icons/class/empty-state.svg" alt="" />
+                  <div style={{ marginBottom: 10 }}>Đăng nhập OLM để xem danh sách lớp học, giáo viên, học liệu lớp và chat lớp.</div>
+                  <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
+                    Đăng nhập OLM
+                  </button>
+                </div>
+              ) : groups.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {groups.map((g) => (
+                    <div
+                      key={g._id}
+                      className="olm-card"
+                      style={{ padding: 12, boxShadow: 'none', cursor: 'pointer' }}
+                      onClick={() => setActiveGroup(g)}
+                    >
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{g.name || g.group_name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--olm-text-muted)', marginTop: 4 }}>
+                        Khối {g.grade ?? '?'} · {g.countStudent ?? 0} học sinh · GV: {g.user?.name || '—'}
+                      </div>
+                      {(g.zoom || g.meet) && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+                          {g.zoom && (
+                            <a className="olm-btn ghost" href={g.zoom} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                              <img src="./assets/icons/class/zoom.svg" alt="" style={{ width: 16, height: 16 }} /> Zoom
+                            </a>
+                          )}
+                          {g.meet && (
+                            <a className="olm-btn ghost" href={g.meet} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                              <img src="./assets/icons/class/google-meet.svg" alt="" style={{ width: 16, height: 16 }} /> Meet
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="olm-empty">
+                  <img src="./assets/icons/class/empty-state.svg" alt="" />
+                  <div>Bạn chưa tham gia lớp học nào.</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'profile' && (
+            <>
+              <section className="olm-card">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <img
+                    src={user?.avatarInfo?.image || currentRank.img}
+                    alt=""
+                    style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', background: 'var(--olm-surface-2)' }}
+                  />
+                  <div style={{ flex: 1 }}>
+                    <h3 style={{ margin: '0 0 2px', fontSize: 16 }}>
+                      {user?.name || 'Khách (Chưa đăng nhập)'}
+                    </h3>
+                    <div style={{ fontSize: 12, color: 'var(--olm-text-muted)' }}>
+                      {user?.username ? `@${user.username}` : 'Chế độ xem công khai OLM'}
+                      {user?.school?.title ? ` · ${user.school.title}` : ''}
+                    </div>
+                  </div>
+                  {user?.iVIP ? <span className="olm-badge orange">VIP</span> : null}
+                </div>
+              </section>
+
+              <section className="olm-card">
+                <div className="olm-section-header">
+                  <h3 className="olm-section-title">Hệ thống Danh hiệu OLM</h3>
+                  <span className="olm-badge">{currentRank.label}</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                  {RANK_BADGES.map((b) => (
+                    <div
+                      key={b.key}
+                      style={{
+                        textAlign: 'center',
+                        padding: 8,
+                        borderRadius: 12,
+                        border: `1px solid ${currentRank.key === b.key ? 'var(--olm-primary)' : 'var(--olm-border)'}`,
+                        background: currentRank.key === b.key ? 'var(--olm-primary-soft)' : 'transparent',
+                      }}
+                    >
+                      <img src={b.img} alt={b.label} style={{ width: 34, height: 34 }} />
+                      <div style={{ fontSize: 10.5, fontWeight: 600, marginTop: 4 }}>{b.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {friends.length > 0 && (
+                <section className="olm-card">
+                  <div className="olm-section-header">
+                    <h3 className="olm-section-title">Bạn bè ({friends.length})</h3>
+                    <Users size={16} color="#5252FF" />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {friends.slice(0, 6).map((f) => (
+                      <div key={f._id} style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between' }}>
+                        <strong>{f.friendTmp?.name || f.friend_name || f.friend_username}</strong>
+                        <span style={{ color: 'var(--olm-text-muted)' }}>@{f.friendTmp?.username || f.friend_username}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {vipPackages.length > 0 && (
+                <section className="olm-card">
+                  <div className="olm-section-header">
+                    <h3 className="olm-section-title">Gói VIP OLM</h3>
+                    <span className="olm-badge orange">Live Server</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {vipPackages.map((pkg) => (
+                      <div key={pkg._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
+                        <span>{pkg.name || `Gói ${pkg.duration}`}</span>
+                        <strong>{(pkg.promotion_price || pkg.price || 0).toLocaleString('vi-VN')} đ</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="olm-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <h3 className="olm-section-title">Kết nối & Cài đặt Twin</h3>
+                <button className="olm-btn ghost" onClick={toggleTransport} style={{ justifyContent: 'space-between' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <ShieldCheck size={15} /> Chế độ kết nối GraphQL
+                  </span>
+                  <span className="olm-badge">{transport === 'direct' ? 'Trực tiếp beta.olm.vn' : 'Qua Local Proxy :3001'}</span>
+                </button>
+
+                <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
+                  <LogIn size={15} /> {user ? 'Đổi / Cập nhật access_token' : 'Đăng nhập bằng tài khoản OLM'}
+                </button>
+
+                {user && (
+                  <button className="olm-btn ghost" onClick={handleLogout} style={{ color: 'var(--olm-red)' }}>
+                    <LogOut size={15} /> Đăng xuất phiên hiện tại
+                  </button>
+                )}
+
+                <div style={{ display: 'flex', gap: 8, fontSize: 12 }}>
+                  <a href={OLM_URLS.supportUrl} target="_blank" rel="noreferrer">Hỗ trợ OLM</a>
+                  <span>·</span>
+                  <a href={OLM_URLS.privacyUrl} target="_blank" rel="noreferrer">Chính sách riêng tư</a>
+                </div>
+              </section>
+            </>
+          )}
+        </main>
+
+        <button className="olm-fab" onClick={() => setInspectorOpen(true)}>
+          <Terminal size={14} />
+          <span>RE Inspector</span>
+        </button>
+
+        <nav className="olm-bottom-nav" aria-label="Điều hướng chính">
+          {NAV_TABS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                className={`olm-nav-item ${active ? 'active' : ''}`}
+                onClick={() => setTab(item.id)}
+              >
+                <img src={active ? item.activeIcon : item.icon} alt="" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <LoginModal
+          open={loginOpen}
+          onClose={() => setLoginOpen(false)}
+          onAuthenticated={loadAuthenticatedData}
+        />
+
+        <NotificationsModal
+          open={notiOpen}
+          onClose={() => setNotiOpen(false)}
+          onCountChange={setNotiCount}
+        />
+
+        <CourseViewerModal
+          course={activeCourse}
+          onClose={() => setActiveCourse(null)}
+        />
+
+        <QaDetailModal
+          post={activeQaPost}
+          composeMode={qaComposeOpen}
+          grade={selectedGrade}
+          onClose={() => {
+            setActiveQaPost(null);
+            setQaComposeOpen(false);
+          }}
+          onCreated={loadAuthenticatedData}
+        />
+
+        <ClassDetailModal
+          group={activeGroup}
+          onClose={() => setActiveGroup(null)}
+        />
+
+        <InspectorDrawer
+          open={inspectorOpen}
+          onClose={() => setInspectorOpen(false)}
+        />
+      </div>
+    </div>
+  );
+}
+export default App;
