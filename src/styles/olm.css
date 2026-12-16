@@ -2,32 +2,30 @@
   color-scheme: light;
   --olm-primary: #5252ff;
   --olm-primary-dark: #3f3fe0;
-  --olm-primary-soft: rgba(82, 82, 255, 0.14);
+  --olm-primary-soft: rgba(82, 82, 255, 0.1);
   --olm-orange: #fc6803;
   --olm-green: #1fab54;
   --olm-red: #e84d39;
-  --olm-bg: #eef2ff;
-  --olm-surface: rgba(255, 255, 255, 0.84);
+  --olm-bg: #f6f7f7;
+  --olm-surface: #ffffff;
   --olm-surface-solid: #ffffff;
-  --olm-surface-2: rgba(255, 255, 255, 0.72);
-  --olm-border: rgba(255, 255, 255, 0.78);
-  --olm-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(82, 82, 255, 0.08);
-  --olm-text: #1b1f2a;
-  --olm-text-muted: #575d6b;
-  --olm-shadow: 0 8px 24px rgba(31, 41, 82, 0.09);
+  --olm-surface-2: #f0f2f5;
+  --olm-border: #e8eaee;
+  --olm-text: #21242c;
+  --olm-text-muted: #626569;
+  --olm-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --olm-bg: #0f1320;
-  --olm-surface: rgba(28, 33, 48, 0.86);
-  --olm-surface-solid: #1e2230;
-  --olm-surface-2: rgba(45, 52, 74, 0.76);
-  --olm-border: rgba(255, 255, 255, 0.14);
-  --olm-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  --olm-text: #f5f7ff;
-  --olm-text-muted: #a6aec2;
-  --olm-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  --olm-bg: #13161c;
+  --olm-surface: #1e2128;
+  --olm-surface-solid: #1e2128;
+  --olm-surface-2: #282c36;
+  --olm-border: #2c313c;
+  --olm-text: #f3f5f8;
+  --olm-text-muted: #9aa0ae;
+  --olm-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 * {
@@ -50,7 +48,7 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(130, 140, 170, 0.35);
+  background: rgba(130, 140, 170, 0.32);
   border-radius: 999px;
 }
 
@@ -62,51 +60,48 @@ body,
   height: 100%;
   background: var(--olm-bg);
   color: var(--olm-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Inter, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
 }
 
 .olm-viewport {
   min-height: 100%;
   display: flex;
   justify-content: center;
-  background:
-    radial-gradient(circle at 12% 10%, rgba(82, 82, 255, 0.18), transparent 40%),
-    radial-gradient(circle at 88% 18%, rgba(252, 104, 3, 0.14), transparent 36%),
-    var(--olm-bg);
+  background: var(--olm-bg);
 }
 
 .olm-shell {
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
-  background: transparent;
+  background: var(--olm-bg);
   display: flex;
   flex-direction: column;
   position: relative;
   overflow-x: hidden;
+  border-left: 1px solid var(--olm-border);
+  border-right: 1px solid var(--olm-border);
 }
 
 @media (max-width: 500px) {
   .olm-shell {
     max-width: 100%;
+    border-left: none;
+    border-right: none;
   }
 }
 
 .olm-topbar {
   position: sticky;
-  top: 8px;
+  top: 0;
   z-index: 20;
-  margin: 8px 12px 0;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
   background: var(--olm-surface);
-  border: 1px solid var(--olm-border);
-  border-radius: 20px;
-  box-shadow: var(--olm-shadow), var(--olm-glass-edge);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-bottom: 1px solid var(--olm-border);
   -webkit-app-region: drag;
 }
 
@@ -126,16 +121,20 @@ html.platform-win .olm-topbar {
 
 @media (min-width: 760px) {
   .olm-shell {
-    max-width: 1020px;
+    max-width: 100%;
+    border-left: none;
+    border-right: none;
   }
 
   .olm-topbar {
-    margin: 10px 18px 0;
-    padding: 10px 18px;
+    padding: 10px 24px;
   }
 
   .olm-main {
-    padding: 16px 18px 104px;
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 18px 24px 86px;
   }
 
   .olm-course-grid {
@@ -143,13 +142,8 @@ html.platform-win .olm-topbar {
   }
 
   .olm-bottom-nav {
-    max-width: 620px;
-    bottom: 14px;
-  }
-
-  .olm-fab {
-    right: 24px;
-    bottom: 22px;
+    max-width: 100%;
+    padding: 6px 12%;
   }
 }
 
@@ -174,7 +168,7 @@ html.platform-win .olm-topbar {
   border: 1px solid var(--olm-border);
   background: var(--olm-surface-2);
   color: var(--olm-text);
-  border-radius: 999px;
+  border-radius: 10px;
   height: 34px;
   padding: 0 11px;
   display: inline-flex;
@@ -183,23 +177,17 @@ html.platform-win .olm-topbar {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--olm-glass-edge);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-
-.olm-icon-btn:active {
-  transform: scale(0.96);
 }
 
 .olm-icon-btn.primary {
-  background: linear-gradient(135deg, #5252ff, #7060ff);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--olm-primary);
+  border-color: var(--olm-primary);
   color: #fff;
 }
 
 .olm-main {
   flex: 1;
-  padding: 14px 12px 98px;
+  padding: 14px 12px 84px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -209,19 +197,18 @@ html.platform-win .olm-topbar {
   background: var(--olm-surface);
   color: var(--olm-text);
   border: 1px solid var(--olm-border);
-  border-radius: 22px;
+  border-radius: 14px;
   padding: 14px;
-  box-shadow: var(--olm-shadow), var(--olm-glass-edge);
+  box-shadow: var(--olm-shadow);
   contain: layout style;
   overflow-x: hidden;
   max-width: 100%;
 }
 
 .olm-hero {
-  background: linear-gradient(135deg, #5252ff 0%, #7464ff 55%, #fc6803 145%);
+  background: linear-gradient(135deg, #5252ff 0%, #685bff 60%, #fc6803 150%);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 12px 28px rgba(82, 82, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  border: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -262,19 +249,21 @@ html.platform-win .olm-topbar {
   border-radius: 999px;
   background: var(--olm-primary-soft);
   color: var(--olm-primary);
-  border: 1px solid rgba(82, 82, 255, 0.2);
 }
 
 .olm-badge.orange {
-  background: rgba(252, 104, 3, 0.16);
+  background: rgba(252, 104, 3, 0.14);
   color: var(--olm-orange);
-  border-color: rgba(252, 104, 3, 0.24);
 }
 
 .olm-badge.green {
-  background: rgba(31, 171, 84, 0.16);
+  background: rgba(31, 171, 84, 0.14);
   color: var(--olm-green);
-  border-color: rgba(31, 171, 84, 0.24);
+}
+
+.olm-badge.red {
+  background: rgba(232, 77, 57, 0.14);
+  color: var(--olm-red);
 }
 
 .olm-chip-row {
@@ -299,12 +288,11 @@ html.platform-win .olm-topbar {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--olm-glass-edge);
 }
 
 .olm-chip.active {
-  background: linear-gradient(135deg, #5252ff, #6b6bff);
-  border-color: rgba(255, 255, 255, 0.42);
+  background: var(--olm-primary);
+  border-color: var(--olm-primary);
   color: #fff;
 }
 
@@ -317,28 +305,26 @@ html.platform-win .olm-topbar {
 .olm-course-card {
   display: flex;
   gap: 12px;
-  background: var(--olm-surface-2);
+  background: var(--olm-surface);
   border: 1px solid var(--olm-border);
-  border-radius: 18px;
+  border-radius: 14px;
   padding: 10px;
   cursor: pointer;
   text-align: left;
   width: 100%;
   color: inherit;
-  box-shadow: var(--olm-glass-edge);
   contain: layout style;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .olm-course-card:hover {
-  border-color: rgba(82, 82, 255, 0.55);
-  transform: translateY(-1px);
+  border-color: var(--olm-primary);
 }
 
 .olm-course-thumb {
   width: 84px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: 10px;
   object-fit: cover;
   background: var(--olm-surface-2);
   flex-shrink: 0;
@@ -361,18 +347,15 @@ html.platform-win .olm-topbar {
 
 .olm-bottom-nav {
   position: fixed;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 20px);
-  max-width: 460px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
   z-index: 25;
   background: var(--olm-surface);
-  border: 1px solid var(--olm-border);
-  border-radius: 26px;
-  box-shadow: 0 12px 28px rgba(18, 25, 58, 0.18), var(--olm-glass-edge);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-top: 1px solid var(--olm-border);
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   padding: 6px 4px;
@@ -388,16 +371,14 @@ html.platform-win .olm-topbar {
   justify-content: center;
   gap: 3px;
   padding: 5px 2px;
-  border-radius: 18px;
-  font-size: 10px;
+  border-radius: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .olm-nav-item.active {
   color: var(--olm-primary);
-  background: var(--olm-primary-soft);
 }
 
 .olm-nav-item img {
@@ -424,21 +405,19 @@ html.platform-win .olm-topbar {
 
 .olm-modal {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   max-height: 92vh;
   background: var(--olm-surface);
   border: 1px solid var(--olm-border);
-  border-radius: 24px 24px 0 0;
+  border-radius: 18px 18px 0 0;
   padding: 16px;
   overflow-y: auto;
-  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.25), var(--olm-glass-edge);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
 @media (min-width: 540px) {
   .olm-modal {
-    border-radius: 24px;
+    border-radius: 18px;
   }
 }
 
@@ -448,15 +427,15 @@ html.platform-win .olm-topbar {
   border: 1px solid var(--olm-border);
   background: var(--olm-surface-2);
   color: var(--olm-text);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 10px 12px;
   font-size: 13px;
   font-family: inherit;
 }
 
 .olm-btn {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   padding: 10px 14px;
   font-size: 13px;
   font-weight: 700;
@@ -465,16 +444,15 @@ html.platform-win .olm-topbar {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: var(--olm-glass-edge);
 }
 
 .olm-btn.primary {
-  background: linear-gradient(135deg, #5252ff, #6b6bff);
+  background: var(--olm-primary);
   color: #fff;
 }
 
 .olm-btn.orange {
-  background: linear-gradient(135deg, #fc6803, #ff8533);
+  background: var(--olm-orange);
   color: #fff;
 }
 
@@ -482,25 +460,6 @@ html.platform-win .olm-topbar {
   background: var(--olm-surface-2);
   border-color: var(--olm-border);
   color: var(--olm-text);
-}
-
-.olm-fab {
-  position: fixed;
-  right: 14px;
-  bottom: 84px;
-  z-index: 30;
-  border-radius: 999px;
-  border: 1px solid var(--olm-border);
-  background: var(--olm-surface);
-  color: var(--olm-primary);
-  box-shadow: var(--olm-shadow), var(--olm-glass-edge);
-  padding: 8px 12px;
-  font-size: 11.5px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
 }
 
 .olm-spinner {
@@ -517,6 +476,92 @@ html.platform-win .olm-topbar {
   to {
     transform: rotate(360deg);
   }
+}
+
+@keyframes olm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.olm-main > * {
+  animation: olm-fade-up 0.22s ease-out both;
+}
+
+.olm-btn,
+.olm-chip,
+.olm-course-card,
+.olm-icon-btn,
+.olm-nav-item,
+.olm-quick-tile {
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.olm-btn:active,
+.olm-chip:active,
+.olm-course-card:active,
+.olm-icon-btn:active,
+.olm-quick-tile:active {
+  transform: scale(0.98);
+}
+
+.olm-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.olm-quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--olm-surface);
+  border: 1px solid var(--olm-border);
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.olm-quick-tile:hover {
+  border-color: var(--olm-primary);
+}
+
+.olm-quick-tile img {
+  width: 26px;
+  height: 26px;
+}
+
+.olm-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--olm-surface-2);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.olm-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5252ff, #1fab54);
+  transition: width 0.35s ease;
+}
+
+.olm-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
 }
 
 .olm-empty {
@@ -551,7 +596,7 @@ html.platform-win .olm-topbar {
   font-size: 11px;
   background: var(--olm-surface-2);
   border: 1px solid var(--olm-border);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 8px;
   overflow-x: auto;
   white-space: pre-wrap;

@@ -26,10 +26,9 @@ function createWindow() {
           height: 40,
         }
       : undefined,
-    vibrancy: isMac ? 'under-window' : undefined,
-    visualEffectState: isMac ? 'active' : undefined,
-    backgroundMaterial: isWin ? 'mica' : undefined,
-    backgroundColor: '#eef2ff',
+    vibrancy: undefined,
+    backgroundMaterial: undefined,
+    backgroundColor: '#f6f7f7',
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),
       contextIsolation: true,

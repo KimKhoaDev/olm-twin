@@ -45,12 +45,12 @@ import { QaDetailModal } from './components/QaDetailModal';
 import { ClassDetailModal } from './components/ClassDetailModal';
 
 const NAV_TABS: Array<{ id: AppTab; label: string; icon: string; activeIcon: string }> = [
-  { id: 'dashboard', label: 'Trang chủ', icon: './assets/icons/app/dashboard.svg', activeIcon: './assets/icons/app/dashboard-selected.svg' },
+  { id: 'dashboard', label: 'Tổng quan', icon: './assets/icons/app/dashboard.svg', activeIcon: './assets/icons/app/dashboard-selected.svg' },
+  { id: 'assignments', label: 'Bài tập', icon: './assets/icons/app/assignment.svg', activeIcon: './assets/icons/app/assignment-selected.svg' },
+  { id: 'room', label: 'Lớp học', icon: './assets/icons/app/room.svg', activeIcon: './assets/icons/app/room-selected.svg' },
   { id: 'courses', label: 'Khóa học', icon: './assets/icons/app/course.svg', activeIcon: './assets/icons/app/course-selected.svg' },
   { id: 'materials', label: 'Học liệu', icon: './assets/icons/app/learning-materials.svg', activeIcon: './assets/icons/app/learning-materials-selected.svg' },
-  { id: 'assignments', label: 'Bài tập', icon: './assets/icons/app/assignment.svg', activeIcon: './assets/icons/app/assignment-selected.svg' },
   { id: 'qa', label: 'Hỏi đáp', icon: './assets/icons/app/question.svg', activeIcon: './assets/icons/app/question-selected.svg' },
-  { id: 'room', label: 'Lớp học', icon: './assets/icons/app/room.svg', activeIcon: './assets/icons/app/room-selected.svg' },
   { id: 'profile', label: 'Cá nhân', icon: './assets/icons/app/profile.svg', activeIcon: './assets/icons/app/profile-selected.svg' },
 ];
 
@@ -283,7 +283,6 @@ export function App() {
         <header className="olm-topbar">
           <div className="olm-topbar-brand">
             <img src="./assets/icons/app/olm.svg" alt="OLM" className="olm-topbar-logo" />
-            <span className="olm-badge">v2.0.0 Twin</span>
           </div>
           <div className="olm-topbar-actions">
             <button
@@ -328,10 +327,34 @@ export function App() {
                   <p>
                     {isLoggedIn
                       ? `${user?.starAllYearOfUser ?? 0} sao · ${user?.statUser?.total_score ?? 0} điểm · Hạng ${currentRank.label}`
-                      : 'Kết nối trực tiếp https://beta.olm.vn/graphql (chế độ khách hoặc đăng nhập tài khoản)'}
+                      : 'Nền tảng học trực tuyến OLM · Học thông minh, luyện tập hiệu quả'}
                   </p>
                 </div>
-                <img src="./assets/icons/afternoon-sun.svg" alt="" style={{ width: 52, height: 52 }} />
+                <div style={{ flexShrink: 0 }}>
+                  <LottiePlayer
+                    src={isLoggedIn ? './assets/animations/emoji-face-star.json' : './assets/animations/emoji-wink.json'}
+                    size={54}
+                  />
+                </div>
+              </section>
+
+              <section className="olm-quick-grid">
+                <button className="olm-quick-tile" onClick={() => setTab('assignments')}>
+                  <img src="./assets/icons/app/assigned-homework.svg" alt="" />
+                  <span>Bài tập</span>
+                </button>
+                <button className="olm-quick-tile" onClick={() => setTab('room')}>
+                  <img src="./assets/icons/app/room-selected.svg" alt="" />
+                  <span>Lớp học</span>
+                </button>
+                <button className="olm-quick-tile" onClick={() => setTab('courses')}>
+                  <img src="./assets/icons/app/course-selected.svg" alt="" />
+                  <span>Khóa học</span>
+                </button>
+                <button className="olm-quick-tile" onClick={() => setTab('qa')}>
+                  <img src="./assets/icons/chat-question.svg" alt="" />
+                  <span>Hỏi đáp</span>
+                </button>
               </section>
 
               <section className="olm-card">
@@ -376,13 +399,21 @@ export function App() {
                             (e.currentTarget as HTMLImageElement).src = './icon.png';
                           }}
                         />
-                        <div>
+                        <div style={{ flex: 1 }}>
                           <h4 className="olm-course-title">{c.name}</h4>
                           <div className="olm-course-meta">
                             <span>Lớp {c.grade}</span>
                             {c.subject_details?.title && <span>· {c.subject_details.title}</span>}
                             {c.countCate !== undefined && <span>· {c.countCate} bài</span>}
                           </div>
+                          {typeof c.progressCourse === 'number' && (
+                            <div className="olm-progress-bar">
+                              <div
+                                className="olm-progress-fill"
+                                style={{ width: `${Math.max(4, Math.min(100, Math.round(c.progressCourse)))}%` }}
+                              />
+                            </div>
+                          )}
                         </div>
                       </button>
                     ))}
@@ -555,16 +586,22 @@ export function App() {
                   <>
                     <div className="olm-chip-row" style={{ marginBottom: 10 }}>
                       {[
-                        { id: 'all', label: `Tất cả (${assignedCoursewares.length})` },
-                        { id: 'todo', label: 'Chưa hoàn thành' },
-                        { id: 'done', label: 'Đã hoàn thành' },
-                        { id: 'expired', label: 'Hết hạn' },
+                        { id: 'all', label: `Tất cả (${assignedCoursewares.length})`, dot: '' },
+                        { id: 'todo', label: 'Chưa hoàn thành', dot: '#5252ff' },
+                        { id: 'done', label: 'Đã hoàn thành', dot: '#1fab54' },
+                        { id: 'expired', label: 'Hết hạn', dot: '#e84d39' },
                       ].map((f) => (
                         <button
                           key={f.id}
                           className={`olm-chip ${assignmentFilter === f.id ? 'active' : ''}`}
                           onClick={() => setAssignmentFilter(f.id as typeof assignmentFilter)}
                         >
+                          {f.dot && (
+                            <span
+                              className="olm-status-dot"
+                              style={{ background: assignmentFilter === f.id ? '#fff' : f.dot }}
+                            />
+                          )}
                           {f.label}
                         </button>
                       ))}
@@ -574,6 +611,9 @@ export function App() {
                         {filteredAssignments.map((cw, idx) => {
                           const scoreVal = cw.static?.score_10 ?? cw.static?.score;
                           const isDone = scoreVal !== undefined || Boolean(cw.static?.labelStatic);
+                          const expNum = Number(cw.expired);
+                          const expMs = !Number.isNaN(expNum) && expNum > 100000000 ? (expNum < 10000000000 ? expNum * 1000 : expNum) : Date.parse(String(cw.expired || ''));
+                          const isExpired = !isDone && !Number.isNaN(expMs) && expMs < Date.now();
                           const targetUrl = cw._url || cw.url;
                           return (
                             <div key={cw._id || idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
@@ -581,19 +621,24 @@ export function App() {
                                 <strong style={{ fontSize: 13.5 }}>
                                   {cw.title || cw.cate?.title || cw.heading || `Bài tập #${cw.id_skill || cw._id}`}
                                 </strong>
-                                <span className={`olm-badge ${isDone ? 'green' : 'orange'}`}>
-                                  {isDone ? (scoreVal !== undefined ? `${scoreVal} điểm` : cw.static?.labelStatic || 'Đã hoàn thành') : 'Chưa làm'}
+                                <span className={`olm-badge ${isDone ? 'green' : isExpired ? 'red' : ''}`}>
+                                  {isDone ? (scoreVal !== undefined ? `${scoreVal} điểm` : cw.static?.labelStatic || 'Đã hoàn thành') : isExpired ? 'Hết hạn' : 'Chưa hoàn thành'}
                                 </span>
                               </div>
-                              <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                              <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                                 {cw.group?.name && <span>Lớp: {cw.group.name}</span>}
                                 {cw.subject_detail?.title && <span>· {cw.subject_detail.title}</span>}
-                                {cw.expired && <span>· Hạn nộp: {formatOlmDate(cw.expired)}</span>}
+                                {cw.expired && (
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                    <img src="./assets/icons/clock.svg" alt="" style={{ width: 13, height: 13 }} />
+                                    Hạn nộp {formatOlmDate(cw.expired)}
+                                  </span>
+                                )}
                               </div>
                               {targetUrl && (
                                 <div style={{ marginTop: 8 }}>
-                                  <a href={targetUrl} target="_blank" rel="noreferrer" className="olm-btn ghost" style={{ padding: '6px 10px', fontSize: 12, textDecoration: 'none' }}>
-                                    Làm bài trên OLM
+                                  <a href={targetUrl} target="_blank" rel="noreferrer" className={`olm-btn ${isDone ? 'ghost' : 'primary'}`} style={{ padding: '6px 12px', fontSize: 12, textDecoration: 'none' }}>
+                                    {isDone ? 'Xem lại' : 'Làm bài'}
                                   </a>
                                 </div>
                               )}
@@ -826,7 +871,7 @@ export function App() {
               )}
 
               <section className="olm-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h3 className="olm-section-title">Kết nối & Cài đặt Twin</h3>
+                <h3 className="olm-section-title">Cài đặt & Tài khoản</h3>
                 <button className="olm-btn ghost" onClick={toggleTransport} style={{ justifyContent: 'space-between' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <ShieldCheck size={15} /> Chế độ kết nối GraphQL
@@ -835,12 +880,19 @@ export function App() {
                 </button>
 
                 <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
-                  <LogIn size={15} /> {isLoggedIn ? 'Đổi / Cập nhật access_token' : 'Đăng nhập bằng tài khoản OLM'}
+                  <LogIn size={15} /> {isLoggedIn ? 'Đổi tài khoản / access_token' : 'Đăng nhập tài khoản OLM'}
+                </button>
+
+                <button className="olm-btn ghost" onClick={() => setInspectorOpen(true)} style={{ justifyContent: 'space-between' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Terminal size={15} /> Công cụ nâng cao (Network Inspector)
+                  </span>
+                  <span className="olm-badge">Mở</span>
                 </button>
 
                 {isLoggedIn && (
                   <button className="olm-btn ghost" onClick={handleLogout} style={{ color: 'var(--olm-red)' }}>
-                    <LogOut size={15} /> Đăng xuất phiên hiện tại
+                    <LogOut size={15} /> Đăng xuất
                   </button>
                 )}
 
@@ -853,11 +905,6 @@ export function App() {
             </>
           )}
         </main>
-
-        <button className="olm-fab" onClick={() => setInspectorOpen(true)}>
-          <Terminal size={14} />
-          <span>RE Inspector</span>
-        </button>
 
         <nav className="olm-bottom-nav" aria-label="Điều hướng chính">
           {NAV_TABS.map((item) => {

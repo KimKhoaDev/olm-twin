@@ -44,6 +44,4 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
-    implementation(libs.kyant.shapes)
-    implementation(project(":backdrop"))
 }
