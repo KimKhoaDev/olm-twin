@@ -2,6 +2,8 @@
   "name": "olm-twin",
   "private": true,
   "version": "2.0.0",
+  "description": "OLM v2.0.0 Twin with Liquid Glass UI",
+  "author": "KimKhoaDev",
   "type": "module",
   "main": "electron/main.mjs",
   "scripts": {
@@ -12,8 +14,8 @@
     "start": "concurrently \"npm run proxy\" \"npm run dev\"",
     "sync:android": "node scripts/sync-android-assets.mjs",
     "electron:start": "npm run build && electron .",
-    "build:mac-x64": "npm run build && electron-builder --mac --x64",
-    "build:win-x64": "npm run build && electron-builder --win --x64"
+    "build:mac-x64": "npm run build && electron-builder --mac --x64 --publish never",
+    "build:win-x64": "npm run build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "katex": "^0.16.11",
