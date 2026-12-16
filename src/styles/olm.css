@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --olm-primary: #5252ff;
   --olm-primary-dark: #3f3fe0;
   --olm-primary-soft: rgba(82, 82, 255, 0.14);
@@ -17,6 +18,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --olm-bg: #0f1320;
   --olm-surface: rgba(28, 33, 48, 0.86);
   --olm-surface-solid: #1e2230;
@@ -31,6 +33,25 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(130, 140, 170, 0.35);
+  border-radius: 999px;
 }
 
 html,
@@ -62,6 +83,7 @@ body,
   display: flex;
   flex-direction: column;
   position: relative;
+  overflow-x: hidden;
 }
 
 @media (max-width: 500px) {
@@ -185,11 +207,14 @@ html.platform-win .olm-topbar {
 
 .olm-card {
   background: var(--olm-surface);
+  color: var(--olm-text);
   border: 1px solid var(--olm-border);
   border-radius: 22px;
   padding: 14px;
   box-shadow: var(--olm-shadow), var(--olm-glass-edge);
   contain: layout style;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .olm-hero {
@@ -505,6 +530,14 @@ html.platform-win .olm-topbar {
   width: 110px;
   height: auto;
   margin-bottom: 8px;
+}
+
+.olm-math-html {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .olm-math-html img {

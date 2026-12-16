@@ -137,7 +137,33 @@ export interface OlmClassCourseware {
   countDone?: number;
   countStudentAssigned?: number;
   _url?: string;
+  url?: string;
+  title?: string;
+  expired?: string | number;
+  created?: string | number;
+  timed?: string | number;
+  heading?: string;
   subject_detail?: { title?: string };
+  cate?: {
+    id?: number;
+    id_course?: number;
+    title?: string;
+    grade?: number;
+    type?: string | number;
+    canDoCate?: boolean;
+  };
+  group?: {
+    _id?: string | number;
+    grade?: number;
+    name?: string;
+  };
+  static?: {
+    _id?: string;
+    score?: number;
+    score_10?: number;
+    star?: number;
+    labelStatic?: string;
+  };
 }
 
 export interface OlmMessage {

@@ -4,6 +4,7 @@ import { OLM_QUERIES, OLM_URLS } from './config/olmEndpoints';
 import { olmClient, type TransportMode } from './api/olmClient';
 import type {
   AppTab,
+  OlmClassCourseware,
   OlmClassGroup,
   OlmCourse,
   OlmDiscussPost,
@@ -14,6 +15,26 @@ import type {
   OlmUser,
   OlmVipPackage,
 } from './types/olm';
+
+function formatOlmDate(raw?: string | number | null): string {
+  if (raw === undefined || raw === null || raw === '') return '';
+  const num = Number(raw);
+  let ms = NaN;
+  if (!Number.isNaN(num) && num > 100000000) {
+    ms = num < 10000000000 ? num * 1000 : num;
+  } else {
+    const parsed = Date.parse(String(raw));
+    if (!Number.isNaN(parsed)) ms = parsed;
+  }
+  if (Number.isNaN(ms)) return String(raw);
+  return new Date(ms).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 import { LottiePlayer } from './components/LottiePlayer';
 import { MathHtml } from './components/MathHtml';
 import { LoginModal } from './components/LoginModal';
@@ -61,6 +82,8 @@ export function App() {
   const [user, setUser] = useState<OlmUser | null>(null);
   const [friends, setFriends] = useState<OlmFriend[]>([]);
   const [recentStats, setRecentStats] = useState<OlmRecentStat[]>([]);
+  const [assignedCoursewares, setAssignedCoursewares] = useState<OlmClassCourseware[]>([]);
+  const [assignmentFilter, setAssignmentFilter] = useState<'all' | 'todo' | 'done' | 'expired'>('all');
   const [groups, setGroups] = useState<OlmClassGroup[]>([]);
   const [discussPosts, setDiscussPosts] = useState<OlmDiscussPost[]>([]);
   const [notiCount, setNotiCount] = useState<number>(0);
@@ -108,6 +131,7 @@ export function App() {
       setUser(null);
       setMyCourses([]);
       setRecentStats([]);
+      setAssignedCoursewares([]);
       setGroups([]);
       setDiscussPosts([]);
       setFriends([]);
@@ -155,7 +179,34 @@ export function App() {
       );
     }
     if (statsRes.data?.listRecentStatistics) setRecentStats(statsRes.data.listRecentStatistics);
-    if (groupRes.data?.listGroupOfStudent) setGroups(groupRes.data.listGroupOfStudent);
+    if (groupRes.data?.listGroupOfStudent) {
+      const groupList = groupRes.data.listGroupOfStudent;
+      setGroups(groupList);
+      // Fetch assigned homework across all classes of the user
+      if (groupList.length > 0) {
+        const cwResponses = await Promise.all(
+          groupList.map((g) =>
+            olmClient.graphql<{ coursewares?: { edges?: Array<{ node?: OlmClassCourseware }> } }>(
+              OLM_QUERIES.listClassesCourseware,
+              { access_token: token, filter: { id_group: Number(g._id) }, first: 40 }
+            )
+          )
+        );
+        const byId = new Map<string, OlmClassCourseware>();
+        for (const r of cwResponses) {
+          for (const edge of r.data?.coursewares?.edges || []) {
+            const node = edge.node;
+            if (node) {
+              const key = String(node._id || `${node.id_group}-${node.id_skill}-${node.title || ''}`);
+              if (!byId.has(key)) byId.set(key, node);
+            }
+          }
+        }
+        setAssignedCoursewares(Array.from(byId.values()));
+      } else {
+        setAssignedCoursewares([]);
+      }
+    }
     if (discussRes.data?.listDiscussPost?.edges) {
       setDiscussPosts(
         discussRes.data.listDiscussPost.edges.map((e) => e.node).filter((p): p is OlmDiscussPost => Boolean(p))
@@ -187,6 +238,22 @@ export function App() {
       return matchSubj && matchQuery;
     });
   }, [courses, myCourses, selectedSubjectId, courseSearch, tab]);
+
+  const isLoggedIn = Boolean(user || olmClient.getAccessToken());
+  const displayName = user?.name || user?.username || (isLoggedIn ? 'Thành viên OLM' : 'Khách');
+  const filteredAssignments = useMemo(() => {
+    const now = Date.now();
+    return assignedCoursewares.filter((cw) => {
+      const done = Boolean(cw.static?.score !== undefined || cw.static?.score_10 !== undefined || cw.static?.labelStatic);
+      const expNum = Number(cw.expired);
+      const expMs = !Number.isNaN(expNum) && expNum > 100000000 ? (expNum < 10000000000 ? expNum * 1000 : expNum) : Date.parse(String(cw.expired || ''));
+      const isExpired = !Number.isNaN(expMs) && expMs < now && !done;
+      if (assignmentFilter === 'done') return done;
+      if (assignmentFilter === 'expired') return isExpired;
+      if (assignmentFilter === 'todo') return !done && !isExpired;
+      return true;
+    });
+  }, [assignedCoursewares, assignmentFilter]);
 
   const currentRank = useMemo(() => {
     const stars = user?.starAllYearOfUser ?? 0;
@@ -238,7 +305,7 @@ export function App() {
               <RefreshCw size={15} />
             </button>
 
-            {user ? (
+            {isLoggedIn ? (
               <button className="olm-icon-btn primary" onClick={() => setNotiOpen(true)} title="Thông báo">
                 <Bell size={14} />
                 <span>{notiCount}</span>
@@ -257,11 +324,11 @@ export function App() {
             <>
               <section className="olm-card olm-hero">
                 <div>
-                  <h2>{user?.name ? `Chào ${user.name}!` : 'Chào mừng đến với OLM'}</h2>
+                  <h2>{`Chào ${displayName}!`}</h2>
                   <p>
-                    {user
-                      ? `${user.starAllYearOfUser ?? 0} sao · ${user.statUser?.total_score ?? 0} điểm · Hạng ${currentRank.label}`
-                      : 'Kết nối trực tiếp https://beta.olm.vn/graphql (chế độ khách hoặc đăng nhập token)'}
+                    {isLoggedIn
+                      ? `${user?.starAllYearOfUser ?? 0} sao · ${user?.statUser?.total_score ?? 0} điểm · Hạng ${currentRank.label}`
+                      : 'Kết nối trực tiếp https://beta.olm.vn/graphql (chế độ khách hoặc đăng nhập tài khoản)'}
                   </p>
                 </div>
                 <img src="./assets/icons/afternoon-sun.svg" alt="" style={{ width: 52, height: 52 }} />
@@ -468,51 +535,113 @@ export function App() {
           )}
 
           {tab === 'assignments' && (
-            <section className="olm-card">
-              <div className="olm-section-header">
-                <h3 className="olm-section-title">Bài tập & Thống kê gần đây</h3>
-                <img src="./assets/icons/app/assigned-homework.svg" alt="" style={{ width: 24, height: 24 }} />
-              </div>
-              {!user ? (
-                <div className="olm-empty">
-                  <img src="./assets/icons/empty-state.svg" alt="" />
-                  <div style={{ marginBottom: 10 }}>Đăng nhập bằng access_token OLM để tải danh sách bài tập đã giao và điểm số.</div>
-                  <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
-                    Đăng nhập ngay
-                  </button>
+            <>
+              <section className="olm-card">
+                <div className="olm-section-header">
+                  <h3 className="olm-section-title">Bài tập được giao ({filteredAssignments.length})</h3>
+                  <img src="./assets/icons/app/assigned-homework.svg" alt="" style={{ width: 24, height: 24 }} />
                 </div>
-              ) : loadingPrivate ? (
-                <LottiePlayer src="./assets/animations/loading.json" size={76} />
-              ) : recentStats.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {recentStats.map((st, idx) => (
-                    <div key={idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <strong style={{ fontSize: 13 }}>{st.cate?.title || 'Bài luyện tập'}</strong>
-                        <span className="olm-badge green">
-                          {st.score_10 !== undefined ? `${st.score_10} điểm` : 'Đã làm'}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 4 }}>
-                        Lớp {st.cate?.grade ?? '?'} · {st.cate?.static?.time_init || ''}
-                      </div>
+                {!isLoggedIn ? (
+                  <div className="olm-empty">
+                    <img src="./assets/icons/empty-state.svg" alt="" />
+                    <div style={{ marginBottom: 10 }}>Đăng nhập tài khoản OLM để tải toàn bộ bài tập được giao từ lớp học.</div>
+                    <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
+                      Đăng nhập ngay
+                    </button>
+                  </div>
+                ) : loadingPrivate ? (
+                  <LottiePlayer src="./assets/animations/loading.json" size={76} />
+                ) : (
+                  <>
+                    <div className="olm-chip-row" style={{ marginBottom: 10 }}>
+                      {[
+                        { id: 'all', label: `Tất cả (${assignedCoursewares.length})` },
+                        { id: 'todo', label: 'Chưa hoàn thành' },
+                        { id: 'done', label: 'Đã hoàn thành' },
+                        { id: 'expired', label: 'Hết hạn' },
+                      ].map((f) => (
+                        <button
+                          key={f.id}
+                          className={`olm-chip ${assignmentFilter === f.id ? 'active' : ''}`}
+                          onClick={() => setAssignmentFilter(f.id as typeof assignmentFilter)}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="olm-empty">
-                  <img src="./assets/icons/empty-state.svg" alt="" />
-                  <div>Chưa có thống kê bài tập gần đây.</div>
-                </div>
+                    {filteredAssignments.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {filteredAssignments.map((cw, idx) => {
+                          const scoreVal = cw.static?.score_10 ?? cw.static?.score;
+                          const isDone = scoreVal !== undefined || Boolean(cw.static?.labelStatic);
+                          const targetUrl = cw._url || cw.url;
+                          return (
+                            <div key={cw._id || idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+                                <strong style={{ fontSize: 13.5 }}>
+                                  {cw.title || cw.cate?.title || cw.heading || `Bài tập #${cw.id_skill || cw._id}`}
+                                </strong>
+                                <span className={`olm-badge ${isDone ? 'green' : 'orange'}`}>
+                                  {isDone ? (scoreVal !== undefined ? `${scoreVal} điểm` : cw.static?.labelStatic || 'Đã hoàn thành') : 'Chưa làm'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                {cw.group?.name && <span>Lớp: {cw.group.name}</span>}
+                                {cw.subject_detail?.title && <span>· {cw.subject_detail.title}</span>}
+                                {cw.expired && <span>· Hạn nộp: {formatOlmDate(cw.expired)}</span>}
+                              </div>
+                              {targetUrl && (
+                                <div style={{ marginTop: 8 }}>
+                                  <a href={targetUrl} target="_blank" rel="noreferrer" className="olm-btn ghost" style={{ padding: '6px 10px', fontSize: 12, textDecoration: 'none' }}>
+                                    Làm bài trên OLM
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="olm-empty">
+                        <img src="./assets/icons/empty-state.svg" alt="" />
+                        <div>Không có bài tập nào trong mục này.</div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+
+              {isLoggedIn && recentStats.length > 0 && (
+                <section className="olm-card">
+                  <div className="olm-section-header">
+                    <h3 className="olm-section-title">Lịch sử làm bài gần đây ({recentStats.length})</h3>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {recentStats.map((st, idx) => (
+                      <div key={idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                          <strong style={{ fontSize: 13 }}>{st.cate?.title || 'Bài luyện tập'}</strong>
+                          <span className="olm-badge green">
+                            {st.score_10 !== undefined ? `${st.score_10} điểm` : 'Đã làm'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginTop: 4 }}>
+                          Lớp {st.cate?.grade ?? '?'}
+                          {st.cate?.static?.time_init ? ` · ${formatOlmDate(st.cate.static.time_init)}` : ''}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               )}
-            </section>
+            </>
           )}
 
           {tab === 'qa' && (
             <section className="olm-card">
               <div className="olm-section-header">
                 <h3 className="olm-section-title">Hỏi đáp cộng đồng OLM</h3>
-                {user ? (
+                {isLoggedIn ? (
                   <button className="olm-icon-btn primary" onClick={() => setQaComposeOpen(true)}>
                     <Plus size={14} /> Đặt câu hỏi
                   </button>
@@ -520,7 +649,7 @@ export function App() {
                   <span className="olm-badge">KaTeX Math</span>
                 )}
               </div>
-              {!user ? (
+              {!isLoggedIn ? (
                 <div className="olm-empty">
                   <img src="./assets/icons/empty-state.svg" alt="" />
                   <div style={{ marginBottom: 10 }}>Query <code>listDiscussPost</code> yêu cầu <code>access_token</code> của tài khoản OLM.</div>
@@ -565,7 +694,7 @@ export function App() {
                 <h3 className="olm-section-title">Lớp học của tôi</h3>
                 <span className="olm-badge">{groups.length} lớp</span>
               </div>
-              {!user ? (
+              {!isLoggedIn ? (
                 <div className="olm-empty">
                   <img src="./assets/icons/class/empty-state.svg" alt="" />
                   <div style={{ marginBottom: 10 }}>Đăng nhập OLM để xem danh sách lớp học, giáo viên, học liệu lớp và chat lớp.</div>
@@ -623,10 +752,14 @@ export function App() {
                   />
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: '0 0 2px', fontSize: 16 }}>
-                      {user?.name || 'Khách (Chưa đăng nhập)'}
+                      {isLoggedIn ? displayName : 'Khách (Chưa đăng nhập)'}
                     </h3>
                     <div style={{ fontSize: 12, color: 'var(--olm-text-muted)' }}>
-                      {user?.username ? `@${user.username}` : 'Chế độ xem công khai OLM'}
+                      {user?.username
+                        ? `@${user.username}`
+                        : isLoggedIn
+                          ? 'Đã kết nối OLM'
+                          : 'Chế độ xem công khai OLM'}
                       {user?.school?.title ? ` · ${user.school.title}` : ''}
                     </div>
                   </div>
@@ -702,10 +835,10 @@ export function App() {
                 </button>
 
                 <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
-                  <LogIn size={15} /> {user ? 'Đổi / Cập nhật access_token' : 'Đăng nhập bằng tài khoản OLM'}
+                  <LogIn size={15} /> {isLoggedIn ? 'Đổi / Cập nhật access_token' : 'Đăng nhập bằng tài khoản OLM'}
                 </button>
 
-                {user && (
+                {isLoggedIn && (
                   <button className="olm-btn ghost" onClick={handleLogout} style={{ color: 'var(--olm-red)' }}>
                     <LogOut size={15} /> Đăng xuất phiên hiện tại
                   </button>

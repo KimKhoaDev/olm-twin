@@ -408,8 +408,41 @@ export const OLM_QUERIES = {
   countDone
   countStudentAssigned
   _url
+  url
+  title
+  expired
+  created
+  timed
+  heading
   subject_detail {
     title
+  }
+  cate {
+    id
+    id_course
+    _id
+    id_subject
+    title
+    grade
+    type
+    content
+    timedo
+    canDoCate
+  }
+  group {
+    _id
+    grade
+    name
+    countStudent
+  }
+  static {
+    _id
+    score
+    id_cate
+    type
+    score_10
+    star
+    labelStatic
   }
 }
 

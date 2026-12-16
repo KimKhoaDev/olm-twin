@@ -65,6 +65,48 @@ object OlmApi {
     private val executor = Executors.newCachedThreadPool()
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private fun extractLexicalNodeText(node: JSONObject, sb: StringBuilder) {
+        val type = node.optString("type")
+        if (type == "linebreak") {
+            sb.append('\n')
+            return
+        }
+        val tex = node.optString("equation").ifBlank { node.optString("tex") }
+        if (tex.isNotBlank()) {
+            sb.append(tex).append(' ')
+        }
+        val t = node.optString("text")
+        if (t.isNotBlank()) {
+            sb.append(t)
+        }
+        val children = node.optJSONArray("children")
+        if (children != null) {
+            for (i in 0 until children.length()) {
+                val child = children.optJSONObject(i) ?: continue
+                extractLexicalNodeText(child, sb)
+            }
+            if (type == "paragraph" || type == "listitem") {
+                sb.append('\n')
+            }
+        }
+    }
+
+    private fun extractReadableText(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("{")) {
+            try {
+                val obj = JSONObject(trimmed)
+                val root = obj.optJSONObject("root") ?: obj
+                val sb = StringBuilder()
+                extractLexicalNodeText(root, sb)
+                val out = sb.toString().trim()
+                if (out.isNotBlank()) return out
+            } catch (_: Exception) {
+            }
+        }
+        return raw.replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim()
+    }
+
     private fun postGraphql(
         query: String,
         variables: JSONObject,
@@ -272,13 +314,13 @@ object OlmApi {
                     for (i in 0 until qaEdges.length()) {
                         val n = qaEdges.getJSONObject(i).optJSONObject("node") ?: continue
                         val pu = n.optJSONObject("user")
-                        val rawHtml = n.optString("json_content").replace(Regex("<[^>]+>"), " ").trim()
+                        val rawContent = extractReadableText(n.optString("json_content"))
                         add(
                             OlmDiscussItem(
                                 id = n.optString("_id"),
                                 author = pu?.optString("name")?.ifBlank { pu.optString("username") } ?: "OLM User",
                                 title = n.optString("title"),
-                                content = rawHtml,
+                                content = rawContent,
                                 answers = n.optInt("answers"),
                                 likes = n.optInt("like")
                             )
