@@ -1,9 +1,14 @@
 package vn.olm.twin
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -48,6 +53,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -107,6 +115,7 @@ private fun OlmNativeLiquidApp() {
     var authStatus by remember { mutableStateOf("") }
 
     var showLoginSheet by remember { mutableStateOf(false) }
+    var showAccountWebLogin by remember { mutableStateOf(false) }
     var activeCourse by remember { mutableStateOf<OlmCourseItem?>(null) }
     var activeCategories by remember { mutableStateOf<List<OlmCategoryItem>>(emptyList()) }
     var loadingCourseDetail by remember { mutableStateOf(false) }
@@ -559,10 +568,13 @@ private fun OlmNativeLiquidApp() {
                     ) {
                         BasicText("Đăng nhập OLM", style = TextStyle(textColor, 16.sp, FontWeight.Bold))
                         BasicText(
-                            "Mở account.olm.vn trên trình duyệt để lấy access_token và dán vào đây:",
+                            "Đăng nhập bằng Tài khoản / Mật khẩu OLM hoặc dán access_token:",
                             style = TextStyle(mutedColor, 12.sp)
                         )
-                        LiquidGlassButton("Mở account.olm.vn", contentBackdrop) {
+                        LiquidGlassButton("Đăng nhập Tài khoản / Mật khẩu", contentBackdrop) {
+                            showAccountWebLogin = true
+                        }
+                        LiquidGlassButton("Mở account.olm.vn trên trình duyệt", contentBackdrop) {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://account.olm.vn")))
                         }
                         Box(
@@ -593,6 +605,117 @@ private fun OlmNativeLiquidApp() {
                     }
                 }
             }
+        }
+
+        if (showAccountWebLogin) {
+            AccountLoginDialog(
+                onTokenCaptured = { captured ->
+                    accessToken = captured
+                    prefs.edit().putString("access_token", captured).apply()
+                    showAccountWebLogin = false
+                    showLoginSheet = false
+                },
+                onDismiss = { showAccountWebLogin = false }
+            )
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun AccountLoginDialog(
+    onTokenCaptured: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF5252FF))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText(
+                    "Đăng nhập OLM (account.olm.vn)",
+                    style = TextStyle(Color.White, 15.sp, FontWeight.Bold)
+                )
+                BasicText(
+                    "Đóng",
+                    modifier = Modifier.clickable { onDismiss() },
+                    style = TextStyle(Color.White, 13.sp, FontWeight.Bold)
+                )
+            }
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    val cookieMgr = CookieManager.getInstance()
+                    cookieMgr.setAcceptCookie(true)
+                    WebView(ctx).apply {
+                        cookieMgr.setAcceptThirdPartyCookies(this, true)
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        webViewClient = object : WebViewClient() {
+                            private fun tryExtractToken(view: WebView, urlStr: String): Boolean {
+                                val uri = Uri.parse(urlStr)
+                                val qTok = uri.getQueryParameter("access_token")
+                                    ?: uri.getQueryParameter("token")
+                                if (!qTok.isNullOrBlank() && qTok.length > 10) {
+                                    onTokenCaptured(qTok)
+                                    return true
+                                }
+                                val cookieStr = cookieMgr.getCookie(urlStr) ?: ""
+                                for (part in cookieStr.split(";")) {
+                                    val kv = part.trim().split("=", limit = 2)
+                                    if (kv.size == 2 && (kv[0] == "access_token" || kv[0] == "token" || kv[0] == "olm_token")) {
+                                        val v = Uri.decode(kv[1]).trim()
+                                        if (v.length > 10) {
+                                            onTokenCaptured(v)
+                                            return true
+                                        }
+                                    }
+                                }
+                                view.evaluateJavascript(
+                                    "(function(){try{return localStorage.getItem('access_token')||localStorage.getItem('token')||'';}catch(e){return '';}})()"
+                                ) { res ->
+                                    val clean = res?.trim('"')?.trim() ?: ""
+                                    if (clean.length > 10 && clean != "null") {
+                                        onTokenCaptured(clean)
+                                    }
+                                }
+                                return false
+                            }
+
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                request: WebResourceRequest
+                            ): Boolean {
+                                val urlStr = request.url.toString()
+                                if (urlStr.startsWith("olmapp://") || urlStr.startsWith("vn.olm.olmapp://")) {
+                                    tryExtractToken(view, urlStr)
+                                    return true
+                                }
+                                return false
+                            }
+
+                            override fun onPageFinished(view: WebView, url: String) {
+                                tryExtractToken(view, url)
+                            }
+                        }
+                        loadUrl("https://account.olm.vn")
+                    }
+                }
+            )
         }
     }
 }

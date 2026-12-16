@@ -6,26 +6,26 @@
   --olm-green: #1fab54;
   --olm-red: #e84d39;
   --olm-bg: #eef2ff;
-  --olm-surface: rgba(255, 255, 255, 0.64);
+  --olm-surface: rgba(255, 255, 255, 0.84);
   --olm-surface-solid: #ffffff;
-  --olm-surface-2: rgba(255, 255, 255, 0.48);
-  --olm-border: rgba(255, 255, 255, 0.68);
-  --olm-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(82, 82, 255, 0.08);
+  --olm-surface-2: rgba(255, 255, 255, 0.72);
+  --olm-border: rgba(255, 255, 255, 0.78);
+  --olm-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(82, 82, 255, 0.08);
   --olm-text: #1b1f2a;
   --olm-text-muted: #575d6b;
-  --olm-shadow: 0 10px 32px rgba(31, 41, 82, 0.12);
+  --olm-shadow: 0 8px 24px rgba(31, 41, 82, 0.09);
 }
 
 [data-theme='dark'] {
   --olm-bg: #0f1320;
-  --olm-surface: rgba(28, 33, 48, 0.66);
+  --olm-surface: rgba(28, 33, 48, 0.86);
   --olm-surface-solid: #1e2230;
-  --olm-surface-2: rgba(45, 52, 74, 0.56);
+  --olm-surface-2: rgba(45, 52, 74, 0.76);
   --olm-border: rgba(255, 255, 255, 0.14);
   --olm-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
   --olm-text: #f5f7ff;
   --olm-text-muted: #a6aec2;
-  --olm-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  --olm-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
 }
 
 * {
@@ -49,9 +49,8 @@ body,
   display: flex;
   justify-content: center;
   background:
-    radial-gradient(circle at 12% 10%, rgba(82, 82, 255, 0.22), transparent 40%),
-    radial-gradient(circle at 88% 18%, rgba(252, 104, 3, 0.16), transparent 36%),
-    radial-gradient(circle at 50% 92%, rgba(0, 198, 255, 0.14), transparent 44%),
+    radial-gradient(circle at 12% 10%, rgba(82, 82, 255, 0.18), transparent 40%),
+    radial-gradient(circle at 88% 18%, rgba(252, 104, 3, 0.14), transparent 36%),
     var(--olm-bg);
 }
 
@@ -84,8 +83,8 @@ body,
   border: 1px solid var(--olm-border);
   border-radius: 20px;
   box-shadow: var(--olm-shadow), var(--olm-glass-edge);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
   -webkit-app-region: drag;
 }
 
@@ -162,10 +161,8 @@ html.platform-win .olm-topbar {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   box-shadow: var(--olm-glass-edge);
-  transition: transform 0.16s ease, background 0.16s ease;
+  transition: transform 0.14s ease, background 0.14s ease;
 }
 
 .olm-icon-btn:active {
@@ -173,7 +170,7 @@ html.platform-win .olm-topbar {
 }
 
 .olm-icon-btn.primary {
-  background: linear-gradient(135deg, rgba(82, 82, 255, 0.92), rgba(112, 96, 255, 0.88));
+  background: linear-gradient(135deg, #5252ff, #7060ff);
   border-color: rgba(255, 255, 255, 0.35);
   color: #fff;
 }
@@ -192,15 +189,14 @@ html.platform-win .olm-topbar {
   border-radius: 22px;
   padding: 14px;
   box-shadow: var(--olm-shadow), var(--olm-glass-edge);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  contain: layout style;
 }
 
 .olm-hero {
-  background: linear-gradient(135deg, rgba(82, 82, 255, 0.88) 0%, rgba(116, 100, 255, 0.84) 55%, rgba(252, 104, 3, 0.82) 145%);
+  background: linear-gradient(135deg, #5252ff 0%, #7464ff 55%, #fc6803 145%);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 14px 36px rgba(82, 82, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow: 0 12px 28px rgba(82, 82, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -305,9 +301,8 @@ html.platform-win .olm-topbar {
   width: 100%;
   color: inherit;
   box-shadow: var(--olm-glass-edge);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  contain: layout style;
+  transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 .olm-course-card:hover {
@@ -350,9 +345,9 @@ html.platform-win .olm-topbar {
   background: var(--olm-surface);
   border: 1px solid var(--olm-border);
   border-radius: 26px;
-  box-shadow: 0 14px 36px rgba(18, 25, 58, 0.2), var(--olm-glass-edge);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: 0 12px 28px rgba(18, 25, 58, 0.18), var(--olm-glass-edge);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   padding: 6px 4px;
@@ -372,7 +367,7 @@ html.platform-win .olm-topbar {
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .olm-nav-item.active {
@@ -389,9 +384,7 @@ html.platform-win .olm-topbar {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(12, 16, 28, 0.48);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(12, 16, 28, 0.54);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -413,9 +406,9 @@ html.platform-win .olm-topbar {
   border-radius: 24px 24px 0 0;
   padding: 16px;
   overflow-y: auto;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.28), var(--olm-glass-edge);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.25), var(--olm-glass-edge);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 
 @media (min-width: 540px) {
@@ -434,7 +427,6 @@ html.platform-win .olm-topbar {
   padding: 10px 12px;
   font-size: 13px;
   font-family: inherit;
-  backdrop-filter: blur(14px);
 }
 
 .olm-btn {
@@ -477,8 +469,6 @@ html.platform-win .olm-topbar {
   background: var(--olm-surface);
   color: var(--olm-primary);
   box-shadow: var(--olm-shadow), var(--olm-glass-edge);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
   padding: 8px 12px;
   font-size: 11.5px;
   font-weight: 700;
@@ -486,6 +476,22 @@ html.platform-win .olm-topbar {
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+.olm-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 12px auto;
+  border: 3px solid rgba(82, 82, 255, 0.2);
+  border-top-color: #5252ff;
+  border-radius: 50%;
+  animation: olm-spin 0.7s linear infinite;
+}
+
+@keyframes olm-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .olm-empty {

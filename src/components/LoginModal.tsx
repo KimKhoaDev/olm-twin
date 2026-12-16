@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLink, KeyRound, ShieldAlert, X } from 'lucide-react';
+import { ExternalLink, KeyRound, LogIn, ShieldAlert, X } from 'lucide-react';
 import { OLM_QUERIES, OLM_URLS } from '../config/olmEndpoints';
 import { olmClient } from '../api/olmClient';
 
@@ -7,6 +7,14 @@ interface LoginModalProps {
   open: boolean;
   onClose: () => void;
   onAuthenticated: () => void;
+}
+
+declare global {
+  interface Window {
+    olmDesktop?: {
+      openLoginWindow: () => Promise<{ access_token?: string; cancelled?: boolean }>;
+    };
+  }
 }
 
 export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) {
@@ -17,20 +25,20 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
 
   if (!open) return null;
 
-  async function handleVerifyAndSave() {
-    if (!token.trim()) {
+  async function verifyToken(candidateToken: string, candidateUid = userId) {
+    if (!candidateToken.trim()) {
       setStatus('Nhập access_token từ phiên đăng nhập OLM trước khi xác thực.');
       return;
     }
     setBusy(true);
     setStatus('Đang kiểm tra token với https://beta.olm.vn/graphql...');
-    olmClient.setAccessToken(token.trim(), userId.trim());
+    olmClient.setAccessToken(candidateToken.trim(), candidateUid.trim());
 
     const res = await olmClient.graphql<{ v2GetUser?: { _id?: string; id_user?: string; name?: string; username?: string } }>(
       OLM_QUERIES.v2GetUser,
       {
-        access_token: token.trim(),
-        ...(userId.trim() ? { iduser: userId.trim() } : {}),
+        access_token: candidateToken.trim(),
+        ...(candidateUid.trim() ? { iduser: candidateUid.trim() } : {}),
       },
       { operationName: 'v2GetUser' }
     );
@@ -39,7 +47,7 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
     if (res.data?.v2GetUser) {
       const u = res.data.v2GetUser;
       if (u.id_user || u._id) {
-        olmClient.setAccessToken(token.trim(), String(u.id_user || u._id));
+        olmClient.setAccessToken(candidateToken.trim(), String(u.id_user || u._id));
       }
       setStatus(`Đã xác thực: ${u.name || u.username || u.id_user || 'OK'}`);
       onAuthenticated();
@@ -47,6 +55,20 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
     } else {
       const msg = res.errors?.[0]?.message || 'Không lấy được thông tin user từ OLM.';
       setStatus(`Lỗi xác thực: ${msg}`);
+    }
+  }
+
+  async function handleDesktopAccountLogin() {
+    if (!window.olmDesktop?.openLoginWindow) return;
+    setBusy(true);
+    setStatus('Đang mở cửa sổ đăng nhập account.olm.vn...');
+    const res = await window.olmDesktop.openLoginWindow();
+    setBusy(false);
+    if (res?.access_token) {
+      setToken(res.access_token);
+      await verifyToken(res.access_token, '');
+    } else if (res?.cancelled) {
+      setStatus('Đã đóng cửa sổ đăng nhập. Nếu đã đăng nhập xong mà token chưa tự bắt, hãy dán access_token bên dưới.');
     }
   }
 
@@ -62,21 +84,27 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
 
         <h3 style={{ margin: '0 0 6px', fontSize: 17 }}>Đăng nhập tài khoản OLM</h3>
         <p style={{ margin: '0 0 12px', fontSize: 12.5, color: 'var(--olm-text-muted)', lineHeight: 1.45 }}>
-          Bản APK OLM 2.0.0 dùng WebView SSO tại <code>account.olm.vn</code> (có Cloudflare Turnstile/Challenge bảo vệ).
-          Mở cổng đăng nhập chính thức trên trình duyệt, sau đó dán <code>access_token</code> vào đây để kết nối toàn bộ dữ liệu tài khoản.
+          Đăng nhập trực tiếp bằng tên đăng nhập / mật khẩu OLM qua cổng <code>account.olm.vn</code>, hoặc dán <code>access_token</code> thủ công.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-          <a
-            href={OLM_URLS.accountPortal}
-            target="_blank"
-            rel="noreferrer"
-            className="olm-btn orange"
-            style={{ textDecoration: 'none' }}
-          >
-            <ExternalLink size={15} />
-            Mở account.olm.vn (SSO chính thức)
-          </a>
+          {window.olmDesktop ? (
+            <button className="olm-btn primary" onClick={handleDesktopAccountLogin} disabled={busy}>
+              <LogIn size={15} />
+              Đăng nhập bằng Tài khoản / Mật khẩu OLM
+            </button>
+          ) : (
+            <a
+              href={OLM_URLS.accountPortal}
+              target="_blank"
+              rel="noreferrer"
+              className="olm-btn orange"
+              style={{ textDecoration: 'none' }}
+            >
+              <ExternalLink size={15} />
+              Mở account.olm.vn (SSO chính thức)
+            </a>
+          )}
 
           <a
             href={OLM_URLS.mainSite}
@@ -86,12 +114,12 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
             style={{ textDecoration: 'none' }}
           >
             <img src="./assets/icons/csdl-nganh.png" alt="" style={{ width: 18, height: 18, borderRadius: 4 }} />
-            Mở olm.vn / Đăng nhập CSDL ngành
+            Mở olm.vn / CSDL ngành trên trình duyệt
           </a>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>Access Token (OLM Bearer / GraphQL access_token)</label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>Access Token (tự điền hoặc dán thủ công)</label>
           <textarea
             className="olm-textarea"
             rows={3}
@@ -108,7 +136,7 @@ export function LoginModal({ open, onClose, onAuthenticated }: LoginModalProps) 
             onChange={(e) => setUserId(e.target.value)}
           />
 
-          <button className="olm-btn primary" onClick={handleVerifyAndSave} disabled={busy}>
+          <button className="olm-btn primary" onClick={() => verifyToken(token, userId)} disabled={busy}>
             <KeyRound size={15} />
             {busy ? 'Đang kiểm tra...' : 'Xác thực & Kết nối OLM'}
           </button>

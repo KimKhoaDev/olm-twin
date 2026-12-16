@@ -9,8 +9,10 @@ interface LottiePlayerProps {
 
 export function LottiePlayer({ src, size = 72, loop = true }: LottiePlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isHeavyLoading = src.includes('loading.json');
 
   useEffect(() => {
+    if (isHeavyLoading) return;
     const el = containerRef.current;
     if (!el) return;
 
@@ -25,7 +27,11 @@ export function LottiePlayer({ src, size = 72, loop = true }: LottiePlayerProps)
     return () => {
       anim.destroy();
     };
-  }, [src, loop]);
+  }, [src, loop, isHeavyLoading]);
+
+  if (isHeavyLoading) {
+    return <div className="olm-spinner" aria-label="Đang tải..." />;
+  }
 
   return (
     <div
