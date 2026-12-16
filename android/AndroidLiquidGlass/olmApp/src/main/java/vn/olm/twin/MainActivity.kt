@@ -143,21 +143,29 @@ private fun OlmNativeLiquidApp() {
         if (selectedSubjectId == null) courses else courses.filter { it.subjectId == selectedSubjectId }
     }
 
-    val backdrop = rememberLayerBackdrop()
+    val bgBackdrop = rememberLayerBackdrop()
+    val contentBackdrop = rememberLayerBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background + scrollable content captured by AndroidLiquidGlass LayerBackdrop
+        // Content layer captured for top/bottom floating chrome
         Box(
             modifier = Modifier
-                .layerBackdrop(backdrop)
+                .layerBackdrop(contentBackdrop)
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        if (isDark) listOf(Color(0xFF0E1222), Color(0xFF1A1E3A), Color(0xFF101420))
-                        else listOf(Color(0xFFE7ECFF), Color(0xFFF5F3FF), Color(0xFFFFEFE6))
-                    )
-                )
         ) {
+            // Leaf background gradient captured ONLY for cards/chips inside LazyColumn (no recursion)
+            Box(
+                modifier = Modifier
+                    .layerBackdrop(bgBackdrop)
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            if (isDark) listOf(Color(0xFF0E1222), Color(0xFF1A1E3A), Color(0xFF101420))
+                            else listOf(Color(0xFFE7ECFF), Color(0xFFF5F3FF), Color(0xFFFFEFE6))
+                        )
+                    )
+            )
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -179,7 +187,7 @@ private fun OlmNativeLiquidApp() {
                             )
                         }
                         item {
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BasicText(
                                         "Khối lớp: Lớp $selectedGrade",
@@ -193,7 +201,7 @@ private fun OlmNativeLiquidApp() {
                                             GlassChip(
                                                 label = "Lớp $g",
                                                 selected = selectedGrade == g,
-                                                backdrop = backdrop,
+                                                backdrop = bgBackdrop,
                                                 textColor = textColor,
                                                 onClick = {
                                                     selectedGrade = g
@@ -210,7 +218,7 @@ private fun OlmNativeLiquidApp() {
                                             GlassChip(
                                                 label = "Tất cả môn",
                                                 selected = selectedSubjectId == null,
-                                                backdrop = backdrop,
+                                                backdrop = bgBackdrop,
                                                 textColor = textColor,
                                                 onClick = { selectedSubjectId = null }
                                             )
@@ -218,7 +226,7 @@ private fun OlmNativeLiquidApp() {
                                                 GlassChip(
                                                     label = s.title,
                                                     selected = selectedSubjectId == s.id,
-                                                    backdrop = backdrop,
+                                                    backdrop = bgBackdrop,
                                                     textColor = textColor,
                                                     onClick = { selectedSubjectId = s.id }
                                                 )
@@ -231,20 +239,20 @@ private fun OlmNativeLiquidApp() {
 
                         if (loadingPublic) {
                             item {
-                                GlassCard(backdrop, glassSurface) {
+                                GlassCard(bgBackdrop, glassSurface) {
                                     BasicText("Đang tải khóa học từ OLM...", style = TextStyle(mutedColor, 13.sp))
                                 }
                             }
                         } else if (publicError != null) {
                             item {
-                                GlassCard(backdrop, glassSurface) {
+                                GlassCard(bgBackdrop, glassSurface) {
                                     BasicText("Lỗi mạng: $publicError", style = TextStyle(Color(0xFFE84D39), 13.sp))
                                 }
                             }
                         } else {
                             items(filteredCourses) { course ->
                                 GlassCard(
-                                    backdrop = backdrop,
+                                    backdrop = bgBackdrop,
                                     surfaceColor = glassSurface,
                                     onClick = {
                                         activeCourse = course
@@ -272,7 +280,7 @@ private fun OlmNativeLiquidApp() {
 
                     OlmTab.EXAMS -> {
                         item {
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     BasicText("Bài tập & Thống kê", style = TextStyle(textColor, 15.sp, FontWeight.Bold))
                                     if (accessToken.isBlank()) {
@@ -285,7 +293,7 @@ private fun OlmNativeLiquidApp() {
                             }
                         }
                         items(stats) { st ->
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         BasicText(st.title, style = TextStyle(textColor, 13.5.sp, FontWeight.Bold))
@@ -299,7 +307,7 @@ private fun OlmNativeLiquidApp() {
 
                     OlmTab.QA -> {
                         item {
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 BasicText(
                                     if (accessToken.isBlank()) "Hỏi đáp OLM (Cần đăng nhập access_token)" else "Hỏi đáp cộng đồng (${qaPosts.size})",
                                     style = TextStyle(textColor, 15.sp, FontWeight.Bold)
@@ -307,7 +315,7 @@ private fun OlmNativeLiquidApp() {
                             }
                         }
                         items(qaPosts) { post ->
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     BasicText(
                                         "${post.author} · ${post.answers} trả lời · ${post.likes} thích",
@@ -324,7 +332,7 @@ private fun OlmNativeLiquidApp() {
 
                     OlmTab.CLASSES -> {
                         item {
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 BasicText(
                                     if (accessToken.isBlank()) "Lớp học của tôi (Cần đăng nhập access_token)" else "Lớp học (${classes.size})",
                                     style = TextStyle(textColor, 15.sp, FontWeight.Bold)
@@ -332,7 +340,7 @@ private fun OlmNativeLiquidApp() {
                             }
                         }
                         items(classes) { cls ->
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     BasicText(cls.name, style = TextStyle(textColor, 14.5.sp, FontWeight.Bold))
                                     BasicText(
@@ -346,7 +354,7 @@ private fun OlmNativeLiquidApp() {
 
                     OlmTab.PROFILE -> {
                         item {
-                            GlassCard(backdrop, glassSurface) {
+                            GlassCard(bgBackdrop, glassSurface) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BasicText(
                                         user?.name ?: "Chế độ khách",
@@ -362,7 +370,7 @@ private fun OlmNativeLiquidApp() {
                                     }
                                     LiquidGlassButton(
                                         label = if (accessToken.isBlank()) "Đăng nhập OLM" else "Đổi / Xóa token",
-                                        backdrop = backdrop,
+                                        backdrop = bgBackdrop,
                                         onClick = { showLoginSheet = true }
                                     )
                                 }
@@ -373,7 +381,7 @@ private fun OlmNativeLiquidApp() {
             }
         }
 
-        // Top Liquid Glass App Bar
+        // Top Liquid Glass App Bar (refracts contentBackdrop cleanly as sibling)
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -381,12 +389,12 @@ private fun OlmNativeLiquidApp() {
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .fillMaxWidth()
                 .drawBackdrop(
-                    backdrop = backdrop,
+                    backdrop = contentBackdrop,
                     shape = { Capsule() },
                     effects = {
                         vibrancy()
                         blur(10f.dp.toPx())
-                        lens(16f.dp.toPx(), 24f.dp.toPx())
+                        lens(12f.dp.toPx(), 20f.dp.toPx())
                     },
                     highlight = { Highlight.Default },
                     shadow = { Shadow(alpha = 0.16f) },
@@ -407,7 +415,7 @@ private fun OlmNativeLiquidApp() {
             Box(
                 modifier = Modifier
                     .drawBackdrop(
-                        backdrop = backdrop,
+                        backdrop = contentBackdrop,
                         shape = { Capsule() },
                         effects = { vibrancy(); blur(4f.dp.toPx()) },
                         onDrawSurface = { drawRect(Color(0xFF5252FF).copy(alpha = 0.85f)) }
@@ -422,7 +430,7 @@ private fun OlmNativeLiquidApp() {
             }
         }
 
-        // Bottom Liquid Glass Dock (Kyant0/AndroidLiquidGlass)
+        // Bottom Liquid Glass Dock (Kyant0/AndroidLiquidGlass, refracts contentBackdrop cleanly)
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -430,12 +438,12 @@ private fun OlmNativeLiquidApp() {
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .fillMaxWidth()
                 .drawBackdrop(
-                    backdrop = backdrop,
+                    backdrop = contentBackdrop,
                     shape = { Capsule() },
                     effects = {
                         vibrancy()
                         blur(12f.dp.toPx())
-                        lens(20f.dp.toPx(), 28f.dp.toPx())
+                        lens(16f.dp.toPx(), 24f.dp.toPx())
                     },
                     highlight = { Highlight.Default },
                     shadow = { Shadow(alpha = 0.2f) },
@@ -454,9 +462,9 @@ private fun OlmNativeLiquidApp() {
                         .then(
                             if (isSelected) {
                                 Modifier.drawBackdrop(
-                                    backdrop = backdrop,
+                                    backdrop = contentBackdrop,
                                     shape = { Capsule() },
-                                    effects = { lens(10f.dp.toPx(), 16f.dp.toPx(), chromaticAberration = true) },
+                                    effects = { lens(8f.dp.toPx(), 14f.dp.toPx(), chromaticAberration = true) },
                                     highlight = { Highlight.Default },
                                     onDrawSurface = { drawRect(Color(0xFF5252FF).copy(alpha = 0.22f)) }
                                 )
@@ -488,7 +496,7 @@ private fun OlmNativeLiquidApp() {
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                GlassCard(backdrop, if (isDark) Color(0xFF1D2234).copy(0.88f) else Color.White.copy(0.86f)) {
+                GlassCard(contentBackdrop, if (isDark) Color(0xFF1D2234).copy(0.88f) else Color.White.copy(0.86f)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -542,7 +550,7 @@ private fun OlmNativeLiquidApp() {
                     .padding(18.dp),
                 contentAlignment = Alignment.Center
             ) {
-                GlassCard(backdrop, if (isDark) Color(0xFF1D2234).copy(0.9f) else Color.White.copy(0.9f)) {
+                GlassCard(contentBackdrop, if (isDark) Color(0xFF1D2234).copy(0.9f) else Color.White.copy(0.9f)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -554,7 +562,7 @@ private fun OlmNativeLiquidApp() {
                             "Mở account.olm.vn trên trình duyệt để lấy access_token và dán vào đây:",
                             style = TextStyle(mutedColor, 12.sp)
                         )
-                        LiquidGlassButton("Mở account.olm.vn", backdrop) {
+                        LiquidGlassButton("Mở account.olm.vn", contentBackdrop) {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://account.olm.vn")))
                         }
                         Box(
@@ -572,13 +580,13 @@ private fun OlmNativeLiquidApp() {
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LiquidGlassButton("Lưu & Kết nối", backdrop) {
+                            LiquidGlassButton("Lưu & Kết nối", contentBackdrop) {
                                 accessToken = tokenDraft.trim()
                                 prefs.edit().putString("access_token", accessToken).apply()
                                 showLoginSheet = false
                             }
                             Spacer(Modifier.width(4.dp))
-                            LiquidGlassButton("Đóng", backdrop) {
+                            LiquidGlassButton("Đóng", contentBackdrop) {
                                 showLoginSheet = false
                             }
                         }
@@ -623,7 +631,7 @@ private fun GlassCard(
                 effects = {
                     vibrancy()
                     blur(10f.dp.toPx())
-                    lens(14f.dp.toPx(), 20f.dp.toPx())
+                    lens(10f.dp.toPx(), 16f.dp.toPx())
                 },
                 highlight = { Highlight.Default },
                 shadow = { Shadow(alpha = 0.12f) },

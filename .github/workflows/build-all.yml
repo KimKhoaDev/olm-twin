@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-macos-intel-x64:
     runs-on: macos-latest
@@ -87,3 +90,23 @@ jobs:
         with:
           name: olm-android-apk
           path: android/AndroidLiquidGlass/olmApp/build/outputs/apk/debug/*.apk
+
+  release:
+    needs: [build-macos-intel-x64, build-windows-x64, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v2.0.0-b${GITHUB_RUN_NUMBER}"
+          mapfile -t FILES < <(find release-assets -type f \( -name '*.apk' -o -name '*.dmg' -o -name '*.zip' -o -name '*.exe' \))
+          gh release create "$TAG" "${FILES[@]}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "OLM v2.0.0 Twin (Build ${GITHUB_RUN_NUMBER})" \
+            --notes "Automated multi-platform build: Android Native (AndroidLiquidGlass), macOS Intel x64, Windows x64."
