@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -121,6 +122,9 @@ private fun OlmCleanApp() {
 
     var showLoginSheet by remember { mutableStateOf(false) }
     var showAccountWebLogin by remember { mutableStateOf(false) }
+    var loginUsername by remember { mutableStateOf("") }
+    var loginPassword by remember { mutableStateOf("") }
+    var loginTargetUrl by remember { mutableStateOf("https://account.olm.vn") }
     var activeCourse by remember { mutableStateOf<OlmCourseItem?>(null) }
     var activeCategories by remember { mutableStateOf<List<OlmCategoryItem>>(emptyList()) }
     var loadingCourseDetail by remember { mutableStateOf(false) }
@@ -610,15 +614,59 @@ private fun OlmCleanApp() {
                 ) {
                     BasicText("Đăng nhập OLM", style = TextStyle(textColor, 16.sp, FontWeight.Bold))
                     BasicText(
-                        "Đăng nhập bằng Tài khoản / Mật khẩu OLM hoặc dán access_token:",
+                        "Nhập tài khoản OLM hoặc chọn CSDL ngành:",
                         style = TextStyle(mutedColor, 12.sp)
                     )
-                    OlmPrimaryButton("Đăng nhập Tài khoản / Mật khẩu") {
-                        showAccountWebLogin = true
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(surface2Color)
+                            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
+                            .padding(10.dp)
+                    ) {
+                        if (loginUsername.isEmpty()) {
+                            BasicText("Tên đăng nhập hoặc email", style = TextStyle(mutedColor, 13.sp))
+                        }
+                        BasicTextField(
+                            value = loginUsername,
+                            onValueChange = { loginUsername = it },
+                            textStyle = TextStyle(textColor, 13.sp),
+                            cursorBrush = SolidColor(Color(0xFF5252FF)),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                    OlmPrimaryButton("Mở account.olm.vn trên trình duyệt") {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://account.olm.vn")))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(surface2Color)
+                            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
+                            .padding(10.dp)
+                    ) {
+                        if (loginPassword.isEmpty()) {
+                            BasicText("Mật khẩu", style = TextStyle(mutedColor, 13.sp))
+                        }
+                        BasicTextField(
+                            value = loginPassword,
+                            onValueChange = { loginPassword = it },
+                            visualTransformation = PasswordVisualTransformation(),
+                            textStyle = TextStyle(textColor, 13.sp),
+                            cursorBrush = SolidColor(Color(0xFF5252FF)),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OlmPrimaryButton("Đăng nhập") {
+                            loginTargetUrl = "https://account.olm.vn"
+                            showAccountWebLogin = true
+                        }
+                        OlmPrimaryButton("CSDL ngành") {
+                            loginTargetUrl = "https://account.olm.vn/sso"
+                            showAccountWebLogin = true
+                        }
+                    }
+                    BasicText("Hoặc dán access_token:", style = TextStyle(mutedColor, 11.5.sp))
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -630,13 +678,13 @@ private fun OlmCleanApp() {
                         BasicTextField(
                             value = tokenDraft,
                             onValueChange = { tokenDraft = it },
-                            textStyle = TextStyle(textColor, 13.sp),
+                            textStyle = TextStyle(textColor, 12.sp),
                             cursorBrush = SolidColor(Color(0xFF5252FF)),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OlmPrimaryButton("Lưu & Kết nối") {
+                        OlmPrimaryButton("Lưu Token") {
                             accessToken = tokenDraft.trim()
                             prefs.edit().putString("access_token", accessToken).apply()
                             showLoginSheet = false
@@ -653,6 +701,9 @@ private fun OlmCleanApp() {
 
     if (showAccountWebLogin) {
         AccountLoginDialog(
+            startUrl = loginTargetUrl,
+            prefillUsername = loginUsername,
+            prefillPassword = loginPassword,
             onTokenCaptured = { captured ->
                 accessToken = captured
                 prefs.edit().putString("access_token", captured).apply()
@@ -844,6 +895,9 @@ private fun AndroidLessonDialog(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun AccountLoginDialog(
+    startUrl: String,
+    prefillUsername: String,
+    prefillPassword: String,
     onTokenCaptured: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -922,10 +976,25 @@ private fun AccountLoginDialog(
                             }
 
                             override fun onPageFinished(view: WebView, url: String) {
+                                if (prefillUsername.isNotBlank() || prefillPassword.isNotBlank()) {
+                                    val uEsc = org.json.JSONObject.quote(prefillUsername)
+                                    val pEsc = org.json.JSONObject.quote(prefillPassword)
+                                    view.evaluateJavascript(
+                                        """
+                                        (function(){
+                                          var u=document.querySelector('input[name="username"],input[type="text"],input[type="email"]');
+                                          var p=document.querySelector('input[type="password"]');
+                                          if(u && !u.value && $uEsc){u.value=$uEsc;u.dispatchEvent(new Event('input',{bubbles:true}));}
+                                          if(p && !p.value && $pEsc){p.value=$pEsc;p.dispatchEvent(new Event('input',{bubbles:true}));}
+                                        })();
+                                        """.trimIndent(),
+                                        null
+                                    )
+                                }
                                 tryExtractToken(view, url)
                             }
                         }
-                        loadUrl("https://account.olm.vn")
+                        loadUrl(startUrl)
                     }
                 }
             )

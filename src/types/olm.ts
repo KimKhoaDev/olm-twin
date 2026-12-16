@@ -295,6 +295,40 @@ export interface OlmTrafficLog {
   preview: string;
 }
 
+export interface OlmMessageGroup {
+  _id: string;
+  last_message?: string;
+  last_message_from?: string;
+  read?: boolean;
+  timed?: string;
+  group?: {
+    avt?: string;
+    name?: string;
+    unread?: number;
+    last_message?: string;
+    timed?: string;
+  };
+}
+
+export interface OlmCollection {
+  _id: string;
+  title?: string;
+  countItems?: number;
+  type?: string | number;
+}
+
+export interface OlmCollectionItem {
+  _id: string;
+  cate?: {
+    id: number;
+    id_course?: number;
+    title: string;
+    grade?: number;
+    type?: string | number;
+    timedo?: number;
+  };
+}
+
 export type AppTab =
   | 'dashboard'
   | 'courses'

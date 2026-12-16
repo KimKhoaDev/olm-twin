@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, LogIn, LogOut, Moon, Plus, RefreshCw, Search, ShieldCheck, Sun, Terminal, Users } from 'lucide-react';
+import { Bell, Bookmark, KeyRound, LogIn, LogOut, MessageCircle, Moon, Plus, RefreshCw, Search, ShieldCheck, Sun, Terminal, Users } from 'lucide-react';
 import { OLM_QUERIES, OLM_URLS } from './config/olmEndpoints';
 import { olmClient, type TransportMode } from './api/olmClient';
 import type {
@@ -44,6 +44,8 @@ import { NotificationsModal } from './components/NotificationsModal';
 import { QaDetailModal } from './components/QaDetailModal';
 import { ClassDetailModal } from './components/ClassDetailModal';
 import { LessonPlayerModal, type LessonTarget } from './components/LessonPlayerModal';
+import { MessagesModal } from './components/MessagesModal';
+import { CollectionsModal } from './components/CollectionsModal';
 
 const NAV_TABS: Array<{ id: AppTab; label: string; icon: string; activeIcon: string }> = [
   { id: 'dashboard', label: 'Tổng quan', icon: './assets/icons/app/dashboard.svg', activeIcon: './assets/icons/app/dashboard-selected.svg' },
@@ -94,6 +96,12 @@ export function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [notiOpen, setNotiOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [changePassOpen, setChangePassOpen] = useState(false);
+  const [oldPass, setOldPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [passStatus, setPassStatus] = useState('');
   const [activeCourse, setActiveCourse] = useState<OlmCourse | null>(null);
   const [activeLesson, setActiveLesson] = useState<LessonTarget | null>(null);
   const [activeQaPost, setActiveQaPost] = useState<OlmDiscussPost | null>(null);
@@ -307,10 +315,15 @@ export function App() {
             </button>
 
             {isLoggedIn ? (
-              <button className="olm-icon-btn primary" onClick={() => setNotiOpen(true)} title="Thông báo">
-                <Bell size={14} />
-                <span>{notiCount}</span>
-              </button>
+              <>
+                <button className="olm-icon-btn" onClick={() => setMessagesOpen(true)} title="Tin nhắn OLM">
+                  <MessageCircle size={15} />
+                </button>
+                <button className="olm-icon-btn primary" onClick={() => setNotiOpen(true)} title="Thông báo">
+                  <Bell size={14} />
+                  <span>{notiCount}</span>
+                </button>
+              </>
             ) : (
               <button className="olm-icon-btn primary" onClick={() => setLoginOpen(true)}>
                 <LogIn size={14} />
@@ -349,13 +362,13 @@ export function App() {
                   <img src="./assets/icons/app/room-selected.svg" alt="" />
                   <span>Lớp học</span>
                 </button>
-                <button className="olm-quick-tile" onClick={() => setTab('courses')}>
-                  <img src="./assets/icons/app/course-selected.svg" alt="" />
-                  <span>Khóa học</span>
+                <button className="olm-quick-tile" onClick={() => (isLoggedIn ? setMessagesOpen(true) : setLoginOpen(true))}>
+                  <img src="./assets/icons/conversation.svg" alt="" />
+                  <span>Tin nhắn</span>
                 </button>
-                <button className="olm-quick-tile" onClick={() => setTab('qa')}>
-                  <img src="./assets/icons/chat-question.svg" alt="" />
-                  <span>Hỏi đáp</span>
+                <button className="olm-quick-tile" onClick={() => (isLoggedIn ? setCollectionsOpen(true) : setLoginOpen(true))}>
+                  <img src="./assets/icons/book.svg" alt="" />
+                  <span>Bộ sưu tập</span>
                 </button>
               </section>
 
@@ -811,27 +824,36 @@ export function App() {
 
           {tab === 'profile' && (
             <>
-              <section className="olm-card">
+              <section
+                className="olm-card"
+                style={{
+                  backgroundImage: `linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,255,255,0.78)), url('${user?.iVIP ? './assets/images/bg-profile-vip.png' : './assets/images/bg-profile.png'}')`,
+                  backgroundSize: 'cover',
+                  color: '#1b1f2a',
+                }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <img
-                    src={user?.avatarInfo?.image || currentRank.img}
+                    src={user?.avatarInfo?.image || './assets/images/avatar-0.png'}
                     alt=""
-                    style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', background: 'var(--olm-surface-2)' }}
+                    style={{ width: 58, height: 58, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }}
                   />
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: '0 0 2px', fontSize: 16 }}>
                       {isLoggedIn ? displayName : 'Khách (Chưa đăng nhập)'}
                     </h3>
-                    <div style={{ fontSize: 12, color: 'var(--olm-text-muted)' }}>
+                    <div style={{ fontSize: 12, color: '#495060' }}>
                       {user?.username
                         ? `@${user.username}`
                         : isLoggedIn
                           ? 'Đã kết nối OLM'
-                          : 'Chế độ xem công khai OLM'}
+                          : 'Đăng nhập để đồng bộ tài khoản'}
                       {user?.school?.title ? ` · ${user.school.title}` : ''}
                     </div>
                   </div>
-                  {user?.iVIP ? <span className="olm-badge orange">VIP</span> : null}
+                  {user?.iVIP ? (
+                    <img src="./assets/images/vip.png" alt="VIP" style={{ height: 26 }} />
+                  ) : null}
                 </div>
               </section>
 
@@ -877,10 +899,20 @@ export function App() {
               )}
 
               {vipPackages.length > 0 && (
-                <section className="olm-card">
+                <section
+                  className="olm-card"
+                  style={{
+                    backgroundImage: `linear-gradient(135deg, rgba(255,248,235,0.92), rgba(255,240,220,0.88)), url('./assets/images/bg-vip.png')`,
+                    backgroundSize: 'cover',
+                    color: '#1b1f2a',
+                  }}
+                >
                   <div className="olm-section-header">
-                    <h3 className="olm-section-title">Gói VIP OLM</h3>
-                    <span className="olm-badge orange">Live Server</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <img src="./assets/images/vip.png" alt="VIP" style={{ height: 22 }} />
+                      <h3 className="olm-section-title">Gói VIP OLM</h3>
+                    </div>
+                    <span className="olm-badge orange">Ưu đãi</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {vipPackages.map((pkg) => (
@@ -894,12 +926,75 @@ export function App() {
               )}
 
               <section className="olm-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h3 className="olm-section-title">Cài đặt & Tài khoản</h3>
+                <h3 className="olm-section-title">Tiện ích & Cài đặt</h3>
+                {isLoggedIn && (
+                  <>
+                    <button className="olm-btn ghost" onClick={() => setCollectionsOpen(true)} style={{ justifyContent: 'space-between' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Bookmark size={15} /> Bộ sưu tập của tôi
+                      </span>
+                      <span className="olm-badge">Mở</span>
+                    </button>
+                    <button className="olm-btn ghost" onClick={() => setMessagesOpen(true)} style={{ justifyContent: 'space-between' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <MessageCircle size={15} /> Tin nhắn OLM
+                      </span>
+                      <span className="olm-badge">Mở</span>
+                    </button>
+                    <button className="olm-btn ghost" onClick={() => setChangePassOpen((v) => !v)} style={{ justifyContent: 'space-between' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <KeyRound size={15} /> Đổi mật khẩu
+                      </span>
+                      <span className="olm-badge">{changePassOpen ? 'Ẩn' : 'Mở'}</span>
+                    </button>
+                    {changePassOpen && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 10, background: 'var(--olm-surface-2)' }}>
+                        <input
+                          className="olm-input"
+                          type="password"
+                          placeholder="Mật khẩu hiện tại"
+                          value={oldPass}
+                          onChange={(e) => setOldPass(e.target.value)}
+                        />
+                        <input
+                          className="olm-input"
+                          type="password"
+                          placeholder="Mật khẩu mới"
+                          value={newPass}
+                          onChange={(e) => setNewPass(e.target.value)}
+                        />
+                        <button
+                          className="olm-btn primary"
+                          onClick={async () => {
+                            const token = olmClient.getAccessToken();
+                            if (!token || !oldPass || !newPass) {
+                              setPassStatus('Nhập đầy đủ mật khẩu cũ và mới.');
+                              return;
+                            }
+                            const r = await olmClient.graphql(OLM_QUERIES.updatePassword, {
+                              access_token: token,
+                              formUpdatePassword: { old_password: oldPass, new_password: newPass },
+                            });
+                            setPassStatus(r.errors?.[0]?.message || 'Đã cập nhật mật khẩu!');
+                            if (!r.errors?.length) {
+                              setOldPass('');
+                              setNewPass('');
+                            }
+                          }}
+                        >
+                          Lưu mật khẩu mới
+                        </button>
+                        {passStatus && <div className="olm-code">{passStatus}</div>}
+                      </div>
+                    )}
+                  </>
+                )}
+
                 <button className="olm-btn ghost" onClick={toggleTransport} style={{ justifyContent: 'space-between' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <ShieldCheck size={15} /> Chế độ kết nối GraphQL
+                    <ShieldCheck size={15} /> Chế độ kết nối máy chủ
                   </span>
-                  <span className="olm-badge">{transport === 'direct' ? 'Trực tiếp beta.olm.vn' : 'Qua Local Proxy :3001'}</span>
+                  <span className="olm-badge">{transport === 'direct' ? 'Trực tiếp OLM' : 'Local Proxy :3001'}</span>
                 </button>
 
                 <button className="olm-btn primary" onClick={() => setLoginOpen(true)}>
@@ -983,6 +1078,17 @@ export function App() {
         <ClassDetailModal
           group={activeGroup}
           onClose={() => setActiveGroup(null)}
+          onOpenLesson={setActiveLesson}
+        />
+
+        <MessagesModal
+          open={messagesOpen}
+          onClose={() => setMessagesOpen(false)}
+        />
+
+        <CollectionsModal
+          open={collectionsOpen}
+          onClose={() => setCollectionsOpen(false)}
           onOpenLesson={setActiveLesson}
         />
 

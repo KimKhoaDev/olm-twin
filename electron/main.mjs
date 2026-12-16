@@ -92,9 +92,10 @@ async function extractOlmTokenFromLogin(loginWin) {
   return null;
 }
 
-ipcMain.handle('olm:open-login', () => {
+ipcMain.handle('olm:open-login', (_event, opts = {}) => {
   return new Promise((resolve) => {
     let resolved = false;
+    let prefilled = false;
     const done = (result) => {
       if (resolved) return;
       resolved = true;
@@ -103,7 +104,7 @@ ipcMain.handle('olm:open-login', () => {
 
     const loginWin = new BrowserWindow({
       width: 480,
-      height: 700,
+      height: 720,
       title: 'Đăng nhập OLM',
       webPreferences: {
         contextIsolation: true,
@@ -117,6 +118,26 @@ ipcMain.handle('olm:open-login', () => {
       if (token) {
         done({ access_token: token });
         if (!loginWin.isDestroyed()) loginWin.close();
+        return;
+      }
+      if (!prefilled && (opts.username || opts.password)) {
+        prefilled = true;
+        const u = JSON.stringify(String(opts.username || ''));
+        const p = JSON.stringify(String(opts.password || ''));
+        loginWin.webContents.executeJavaScript(`
+          (() => {
+            const uEl = document.querySelector('input[name="username"], input[type="text"], input[type="email"]');
+            const pEl = document.querySelector('input[type="password"]');
+            if (uEl && !uEl.value && ${u}) {
+              uEl.value = ${u};
+              uEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (pEl && !pEl.value && ${p}) {
+              pEl.value = ${p};
+              pEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          })();
+        `).catch(() => {});
       }
     };
 
@@ -141,7 +162,7 @@ ipcMain.handle('olm:open-login', () => {
       done({ cancelled: true });
     });
 
-    loginWin.loadURL('https://account.olm.vn');
+    loginWin.loadURL(opts.url || 'https://account.olm.vn');
   });
 });
 

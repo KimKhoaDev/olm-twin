@@ -689,4 +689,122 @@ query listClassesCourseware($filter: ClassesCoursewareFilter!, $pagination: Pagi
     _id
   }
 }`,
+
+  checkUsernameExists: `query checkUsernameExists($username: String!) {
+  checkUsernameExists(username: $username)
+}`,
+
+  registerAccount: `mutation registerAccount($data: FormRegisterAccount!) {
+  registerResult: registerAccount(formRegisterAccount: $data) {
+    status
+    message
+    extra
+    user {
+      _id
+    }
+  }
+}`,
+
+  sendMailForgetPassword: `mutation sendMailForgetPassword($email: String!, $username: String!) {
+  sendMailForgetPassword(email: $email, username: $username) {
+    _id
+    id_user
+    name
+  }
+}`,
+
+  updatePassword: `mutation updatePassword($formUpdatePassword: FormUpdatePassword!, $access_token: String!) {
+  updatePassword(formUpdatePassword: $formUpdatePassword, access_token: $access_token)
+}`,
+
+  messageGroups: `query messageGroups($access_token: String!, $pagination: Pagination, $after: String, $first: Int, $before: String) {
+  messageGroups(access_token: $access_token, pagination: $pagination, after: $after, first: $first, before: $before) {
+    edges {
+      node {
+        _id
+        members
+        last_message
+        last_message_from
+        read
+        timed
+        group {
+          avt
+          name
+          unread
+          last_message
+          timed
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}`,
+
+  updateMessage: `mutation updateMessage($read_all: Boolean = true, $id_group: String, $access_token: String!) {
+  updateMessage(read_all: $read_all, id_group: $id_group, access_token: $access_token)
+}`,
+
+  fetchCollection: `query fetchCollection($filter: FilterCollection!, $access_token: String!, $pagination: Pagination, $after: String, $first: Int, $before: String, $last: Int, $id_cate: Float) {
+  fetchCollection(access_token: $access_token, filter: $filter, pagination: $pagination, after: $after, first: $first, before: $before, last: $last) {
+    edges {
+      node {
+        _id
+        countItems
+        title
+        type
+        isCateInCollection(id_cate: $id_cate)
+        cateItem(id_cate: $id_cate) {
+          _id
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}`,
+
+  listCollectionItem: `query listCollectionItem($filter: FilterCollectionItem!, $access_token: String!) {
+  listCollectionItem(filter: $filter, access_token: $access_token) {
+    edges {
+      node {
+        _id
+        cate {
+          id
+          id_course
+          title
+          grade
+          type
+          content
+          id_subject
+          timedo
+          canDoCate
+        }
+      }
+    }
+    pageInfo {
+      endCursor
+      hasNextPage
+    }
+  }
+}`,
+
+  createMyCollection: `mutation createMyCollection($access_token: String!, $formCreateMyCollection: FormCreateMyCollection!) {
+  createMyCollection(access_token: $access_token, formCreateMyCollection: $formCreateMyCollection) {
+    _id
+    title
+  }
+}`,
+
+  deleteCollectionItem: `mutation deleteCollectionItem($access_token: String!, $id_collection_item: String!) {
+  deleteCollectionItem(access_token: $access_token, id_collection_item: $id_collection_item)
+}`,
+
+  createReportBugApp: `mutation createReportBugApp($formCreateReportBugApp: FormCreateReportBugApp!, $access_token: String) {
+  createReportBugApp(formCreateReportBugApp: $formCreateReportBugApp, access_token: $access_token)
+}`,
 } as const;
