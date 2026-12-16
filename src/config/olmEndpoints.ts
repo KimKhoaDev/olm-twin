@@ -148,8 +148,13 @@ export const OLM_QUERIES = {
     json_content2
     json_content3
     id_subject
+    timedo
     canDoCate
     canRedoCate
+    courseware {
+      _id
+      iduser
+    }
     static {
       _id
       score_10
@@ -677,5 +682,11 @@ query listClassesCourseware($filter: ClassesCoursewareFilter!, $pagination: Pagi
 
   checkTokenAuth: `query checkTokenAuth($id_user: String!, $token: String!) {
   checkTokenAuth(id_user: $id_user, token: $token)
+}`,
+
+  saveStatistic: `mutation saveStatistic($formSaveStatistic: FormSaveStatistic!, $access_token: String!) {
+  saveStatistic(formSaveStatistic: $formSaveStatistic, access_token: $access_token) {
+    _id
+  }
 }`,
 } as const;

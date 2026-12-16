@@ -43,6 +43,7 @@ import { InspectorDrawer } from './components/InspectorDrawer';
 import { NotificationsModal } from './components/NotificationsModal';
 import { QaDetailModal } from './components/QaDetailModal';
 import { ClassDetailModal } from './components/ClassDetailModal';
+import { LessonPlayerModal, type LessonTarget } from './components/LessonPlayerModal';
 
 const NAV_TABS: Array<{ id: AppTab; label: string; icon: string; activeIcon: string }> = [
   { id: 'dashboard', label: 'Tổng quan', icon: './assets/icons/app/dashboard.svg', activeIcon: './assets/icons/app/dashboard-selected.svg' },
@@ -94,6 +95,7 @@ export function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [notiOpen, setNotiOpen] = useState(false);
   const [activeCourse, setActiveCourse] = useState<OlmCourse | null>(null);
+  const [activeLesson, setActiveLesson] = useState<LessonTarget | null>(null);
   const [activeQaPost, setActiveQaPost] = useState<OlmDiscussPost | null>(null);
   const [qaComposeOpen, setQaComposeOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<OlmClassGroup | null>(null);
@@ -635,13 +637,22 @@ export function App() {
                                   </span>
                                 )}
                               </div>
-                              {targetUrl && (
-                                <div style={{ marginTop: 8 }}>
-                                  <a href={targetUrl} target="_blank" rel="noreferrer" className={`olm-btn ${isDone ? 'ghost' : 'primary'}`} style={{ padding: '6px 12px', fontSize: 12, textDecoration: 'none' }}>
-                                    {isDone ? 'Xem lại' : 'Làm bài'}
-                                  </a>
-                                </div>
-                              )}
+                              <div style={{ marginTop: 8 }}>
+                                <button
+                                  className={`olm-btn ${isDone ? 'ghost' : 'primary'}`}
+                                  style={{ padding: '6px 12px', fontSize: 12 }}
+                                  onClick={() =>
+                                    setActiveLesson({
+                                      categoryId: cw.cate?.id || cw.id_skill || 0,
+                                      coursewareId: cw._id ? Number(cw._id) : undefined,
+                                      title: cw.title || cw.cate?.title || cw.heading || 'Bài tập OLM',
+                                      url: targetUrl,
+                                    })
+                                  }
+                                >
+                                  {isDone ? 'Xem lại / Làm lại' : 'Làm bài ngay'}
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
@@ -663,7 +674,19 @@ export function App() {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {recentStats.map((st, idx) => (
-                      <div key={idx} className="olm-card" style={{ padding: 12, boxShadow: 'none' }}>
+                      <button
+                        key={idx}
+                        className="olm-card"
+                        style={{ padding: 12, boxShadow: 'none', textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                        onClick={() =>
+                          st.cate?.id &&
+                          setActiveLesson({
+                            categoryId: st.cate.id,
+                            coursewareId: st.cate.courseware?._id ? Number(st.cate.courseware._id) : undefined,
+                            title: st.cate.title,
+                          })
+                        }
+                      >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                           <strong style={{ fontSize: 13 }}>{st.cate?.title || 'Bài luyện tập'}</strong>
                           <span className="olm-badge green">
@@ -674,7 +697,7 @@ export function App() {
                           Lớp {st.cate?.grade ?? '?'}
                           {st.cate?.static?.time_init ? ` · ${formatOlmDate(st.cate.static.time_init)}` : ''}
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </section>
@@ -937,6 +960,13 @@ export function App() {
         <CourseViewerModal
           course={activeCourse}
           onClose={() => setActiveCourse(null)}
+          onOpenLesson={setActiveLesson}
+        />
+
+        <LessonPlayerModal
+          target={activeLesson}
+          onClose={() => setActiveLesson(null)}
+          onSubmitted={loadAuthenticatedData}
         />
 
         <QaDetailModal
@@ -953,6 +983,7 @@ export function App() {
         <ClassDetailModal
           group={activeGroup}
           onClose={() => setActiveGroup(null)}
+          onOpenLesson={setActiveLesson}
         />
 
         <InspectorDrawer

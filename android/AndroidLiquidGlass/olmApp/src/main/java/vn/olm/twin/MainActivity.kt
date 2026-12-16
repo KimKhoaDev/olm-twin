@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,13 +74,20 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class OlmTab(val label: String) {
-    HOME("Trang chủ"),
-    COURSES("Khóa học"),
+    HOME("Tổng quan"),
     EXAMS("Bài tập"),
-    QA("Hỏi đáp"),
     CLASSES("Lớp học"),
+    COURSES("Khóa học"),
+    QA("Hỏi đáp"),
     PROFILE("Cá nhân")
 }
+
+private data class AndroidLessonTarget(
+    val cateId: Long,
+    val coursewareId: Long?,
+    val title: String,
+    val url: String
+)
 
 @Composable
 private fun OlmCleanApp() {
@@ -88,6 +96,7 @@ private fun OlmCleanApp() {
     val isDark = isSystemInDarkTheme()
     val bgColor = if (isDark) Color(0xFF13161C) else Color(0xFFF6F7F7)
     val surfaceColor = if (isDark) Color(0xFF1E2128) else Color.White
+    val surface2Color = if (isDark) Color(0xFF282C36) else Color(0xFFF0F2F5)
     val borderColor = if (isDark) Color(0xFF2C313C) else Color(0xFFE8EAEE)
     val textColor = if (isDark) Color(0xFFF3F5F8) else Color(0xFF21242C)
     val mutedColor = if (isDark) Color(0xFF9AA0AE) else Color(0xFF626569)
@@ -103,16 +112,19 @@ private fun OlmCleanApp() {
 
     var accessToken by remember { mutableStateOf(prefs.getString("access_token", "") ?: "") }
     var user by remember { mutableStateOf<OlmUserInfo?>(null) }
+    var assignedItems by remember { mutableStateOf<List<OlmAssignedItem>>(emptyList()) }
     var stats by remember { mutableStateOf<List<OlmStatItem>>(emptyList()) }
     var qaPosts by remember { mutableStateOf<List<OlmDiscussItem>>(emptyList()) }
     var classes by remember { mutableStateOf<List<OlmClassItem>>(emptyList()) }
     var authStatus by remember { mutableStateOf("") }
+    var reloadNonce by remember { mutableIntStateOf(0) }
 
     var showLoginSheet by remember { mutableStateOf(false) }
     var showAccountWebLogin by remember { mutableStateOf(false) }
     var activeCourse by remember { mutableStateOf<OlmCourseItem?>(null) }
     var activeCategories by remember { mutableStateOf<List<OlmCategoryItem>>(emptyList()) }
     var loadingCourseDetail by remember { mutableStateOf(false) }
+    var activeLesson by remember { mutableStateOf<AndroidLessonTarget?>(null) }
 
     LaunchedEffect(selectedGrade) {
         loadingPublic = true
@@ -125,10 +137,11 @@ private fun OlmCleanApp() {
         }
     }
 
-    LaunchedEffect(accessToken) {
+    LaunchedEffect(accessToken, reloadNonce) {
         if (accessToken.isNotBlank()) {
-            OlmApi.fetchUserData(accessToken) { u, st, qa, cl, err ->
+            OlmApi.fetchUserData(accessToken) { u, assigned, st, qa, cl, err ->
                 user = u
+                assignedItems = assigned
                 stats = st
                 qaPosts = qa
                 classes = cl
@@ -136,6 +149,7 @@ private fun OlmCleanApp() {
             }
         } else {
             user = null
+            assignedItems = emptyList()
             stats = emptyList()
             qaPosts = emptyList()
             classes = emptyList()
@@ -152,7 +166,6 @@ private fun OlmCleanApp() {
             .fillMaxSize()
             .background(bgColor)
     ) {
-        // Top Header Bar (Docked 1:1 like OLM 2.0.0)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -186,7 +199,6 @@ private fun OlmCleanApp() {
 
         Box(Modifier.fillMaxWidth().height(1.dp).background(borderColor))
 
-        // Main Scrollable Content
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -220,7 +232,7 @@ private fun OlmCleanApp() {
                                         OlmChip(
                                             label = "Lớp $g",
                                             selected = selectedGrade == g,
-                                            surface2 = if (isDark) Color(0xFF282C36) else Color(0xFFF0F2F5),
+                                            surface2 = surface2Color,
                                             borderColor = borderColor,
                                             textColor = textColor,
                                             onClick = {
@@ -238,7 +250,7 @@ private fun OlmCleanApp() {
                                         OlmChip(
                                             label = "Tất cả môn",
                                             selected = selectedSubjectId == null,
-                                            surface2 = if (isDark) Color(0xFF282C36) else Color(0xFFF0F2F5),
+                                            surface2 = surface2Color,
                                             borderColor = borderColor,
                                             textColor = textColor,
                                             onClick = { selectedSubjectId = null }
@@ -247,7 +259,7 @@ private fun OlmCleanApp() {
                                             OlmChip(
                                                 label = s.title,
                                                 selected = selectedSubjectId == s.id,
-                                                surface2 = if (isDark) Color(0xFF282C36) else Color(0xFFF0F2F5),
+                                                surface2 = surface2Color,
                                                 borderColor = borderColor,
                                                 textColor = textColor,
                                                 onClick = { selectedSubjectId = s.id }
@@ -286,10 +298,7 @@ private fun OlmCleanApp() {
                                 }
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    BasicText(
-                                        course.name,
-                                        style = TextStyle(textColor, 14.5.sp, FontWeight.Bold)
-                                    )
+                                    BasicText(course.name, style = TextStyle(textColor, 14.5.sp, FontWeight.Bold))
                                     BasicText(
                                         "Lớp ${course.grade} · ${course.subjectTitle} · ${course.countCate} bài · ${course.totalContest} bài tập",
                                         style = TextStyle(mutedColor, 12.sp)
@@ -304,24 +313,88 @@ private fun OlmCleanApp() {
                     item {
                         OlmCard(surfaceColor, borderColor) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                BasicText("Bài tập & Thống kê", style = TextStyle(textColor, 15.sp, FontWeight.Bold))
+                                BasicText(
+                                    "Bài tập được giao (${assignedItems.size})",
+                                    style = TextStyle(textColor, 15.sp, FontWeight.Bold)
+                                )
                                 if (accessToken.isBlank()) {
                                     BasicText(
-                                        "Đăng nhập tài khoản OLM để tải bài tập đã giao và lịch sử làm bài.",
+                                        "Đăng nhập tài khoản OLM để tải bài tập được giao và làm trực tiếp trong app.",
                                         style = TextStyle(mutedColor, 13.sp)
                                     )
                                 }
                             }
                         }
                     }
-                    items(stats) { st ->
-                        OlmCard(surfaceColor, borderColor) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(Modifier.weight(1f)) {
-                                    BasicText(st.title, style = TextStyle(textColor, 13.5.sp, FontWeight.Bold))
-                                    BasicText("Lớp ${st.grade}", style = TextStyle(mutedColor, 11.5.sp))
+                    items(assignedItems) { item ->
+                        OlmCard(
+                            surfaceColor = surfaceColor,
+                            borderColor = borderColor,
+                            onClick = {
+                                activeLesson = AndroidLessonTarget(
+                                    cateId = item.cateId,
+                                    coursewareId = if (item.coursewareId > 0L) item.coursewareId else null,
+                                    title = item.title,
+                                    url = item.url
+                                )
+                            }
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    BasicText(
+                                        item.title,
+                                        Modifier.weight(1f),
+                                        style = TextStyle(textColor, 14.sp, FontWeight.Bold)
+                                    )
+                                    BasicText(
+                                        item.scoreLabel,
+                                        style = TextStyle(
+                                            if (item.isDone) Color(0xFF1FAB54) else Color(0xFF5252FF),
+                                            12.sp,
+                                            FontWeight.Bold
+                                        )
+                                    )
                                 }
-                                BasicText("${st.score10}đ", style = TextStyle(Color(0xFF1FAB54), 14.sp, FontWeight.Bold))
+                                val meta = buildList {
+                                    if (item.groupName.isNotBlank()) add(item.groupName)
+                                    if (item.subjectTitle.isNotBlank()) add(item.subjectTitle)
+                                    if (item.expiredFormatted.isNotBlank()) add("Hạn: ${item.expiredFormatted}")
+                                }.joinToString(" · ")
+                                if (meta.isNotBlank()) {
+                                    BasicText(meta, style = TextStyle(mutedColor, 11.5.sp))
+                                }
+                            }
+                        }
+                    }
+                    if (stats.isNotEmpty()) {
+                        item {
+                            OlmCard(surfaceColor, borderColor) {
+                                BasicText(
+                                    "Lịch sử làm bài gần đây (${stats.size})",
+                                    style = TextStyle(textColor, 14.5.sp, FontWeight.Bold)
+                                )
+                            }
+                        }
+                        items(stats) { st ->
+                            OlmCard(
+                                surfaceColor = surfaceColor,
+                                borderColor = borderColor,
+                                onClick = {
+                                    if (st.cateId > 0L) {
+                                        activeLesson = AndroidLessonTarget(st.cateId, null, st.title, "")
+                                    }
+                                }
+                            ) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        BasicText(st.title, style = TextStyle(textColor, 13.5.sp, FontWeight.Bold))
+                                        BasicText(
+                                            "Lớp ${st.grade}${if (st.timeInit.isNotBlank()) " · ${st.timeInit}" else ""}",
+                                            style = TextStyle(mutedColor, 11.5.sp)
+                                        )
+                                    }
+                                    BasicText("${st.score10}đ", style = TextStyle(Color(0xFF1FAB54), 14.sp, FontWeight.Bold))
+                                }
                             }
                         }
                     }
@@ -403,7 +476,6 @@ private fun OlmCleanApp() {
             }
         }
 
-        // Docked Clean Bottom Bar (1:1 OLM 2.0.0)
         Box(Modifier.fillMaxWidth().height(1.dp).background(borderColor))
         Row(
             modifier = Modifier
@@ -437,7 +509,7 @@ private fun OlmCleanApp() {
         }
     }
 
-    // Course Detail Overlay
+    // Course Chapters Modal -> tapping any lesson opens In-App Quiz/Lesson Player
     if (activeCourse != null) {
         Box(
             modifier = Modifier
@@ -470,15 +542,28 @@ private fun OlmCleanApp() {
                     if (loadingCourseDetail) {
                         BasicText("Đang tải mục lục bài học...", style = TextStyle(mutedColor, 13.sp))
                     } else {
-                        LazyColumn(Modifier.height(320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LazyColumn(Modifier.height(340.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(activeCategories) { cat ->
                                 Column(Modifier.padding(vertical = 4.dp)) {
-                                    BasicText(cat.title, style = TextStyle(textColor, 13.5.sp, FontWeight.Bold))
+                                    BasicText(
+                                        cat.title,
+                                        modifier = Modifier.clickable {
+                                            activeCourse = null
+                                            activeLesson = AndroidLessonTarget(cat.id, null, cat.title, "")
+                                        },
+                                        style = TextStyle(textColor, 13.5.sp, FontWeight.Bold)
+                                    )
                                     cat.children.forEach { ch ->
                                         BasicText(
                                             "  • ${ch.title}",
-                                            Modifier.padding(top = 3.dp),
-                                            style = TextStyle(mutedColor, 12.sp)
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    activeCourse = null
+                                                    activeLesson = AndroidLessonTarget(ch.id, null, ch.title, "")
+                                                }
+                                                .padding(vertical = 5.dp),
+                                            style = TextStyle(Color(0xFF5252FF), 12.5.sp)
                                         )
                                     }
                                 }
@@ -488,6 +573,21 @@ private fun OlmCleanApp() {
                 }
             }
         }
+    }
+
+    // In-App Quiz & Lesson Player Dialog
+    if (activeLesson != null) {
+        AndroidLessonDialog(
+            target = activeLesson!!,
+            accessToken = accessToken,
+            surfaceColor = surfaceColor,
+            surface2Color = surface2Color,
+            borderColor = borderColor,
+            textColor = textColor,
+            mutedColor = mutedColor,
+            onSubmitted = { reloadNonce++ },
+            onDismiss = { activeLesson = null }
+        )
     }
 
     // Login Sheet
@@ -523,7 +623,7 @@ private fun OlmCleanApp() {
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) Color(0xFF282C36) else Color(0xFFF0F2F5))
+                            .background(surface2Color)
                             .border(1.dp, borderColor, RoundedCornerShape(10.dp))
                             .padding(10.dp)
                     ) {
@@ -566,6 +666,183 @@ private fun OlmCleanApp() {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
+private fun AndroidLessonDialog(
+    target: AndroidLessonTarget,
+    accessToken: String,
+    surfaceColor: Color,
+    surface2Color: Color,
+    borderColor: Color,
+    textColor: Color,
+    mutedColor: Color,
+    onSubmitted: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var detail by remember { mutableStateOf<OlmLessonDetail?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var interactiveMode by remember { mutableStateOf(false) }
+    val selectedOpts = remember { mutableStateMapOf<Long, Int>() }
+    var submitStatus by remember { mutableStateOf("") }
+
+    LaunchedEffect(target.cateId) {
+        loading = true
+        errorMsg = null
+        OlmApi.fetchLessonDetail(target.cateId, target.coursewareId, accessToken) { d, err ->
+            detail = d
+            errorMsg = err
+            loading = false
+            if (d != null && d.questions.isEmpty() && d.contentText.isBlank() && target.url.isNotBlank()) {
+                interactiveMode = true
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(surfaceColor)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF5252FF))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText(
+                    detail?.title?.ifBlank { target.title } ?: target.title,
+                    Modifier.weight(1f),
+                    style = TextStyle(Color.White, 14.sp, FontWeight.Bold)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BasicText(
+                        if (interactiveMode) "Trắc nghiệm" else "Trình làm bài",
+                        Modifier.clickable { interactiveMode = !interactiveMode },
+                        style = TextStyle(Color.White, 12.5.sp, FontWeight.SemiBold)
+                    )
+                    BasicText(
+                        "Đóng",
+                        Modifier.clickable { onDismiss() },
+                        style = TextStyle(Color.White, 13.sp, FontWeight.Bold)
+                    )
+                }
+            }
+
+            if (interactiveMode) {
+                val loadUrl = target.url.ifBlank {
+                    "https://beta.olm.vn/webview?id=${target.cateId}&access_token=${Uri.encode(accessToken)}"
+                }
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            webViewClient = WebViewClient()
+                            loadUrl(loadUrl)
+                        }
+                    }
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (loading) {
+                        item { BasicText("Đang tải câu hỏi từ OLM...", style = TextStyle(mutedColor, 13.sp)) }
+                    }
+                    if (!errorMsg.isNullOrBlank()) {
+                        item { BasicText(errorMsg!!, style = TextStyle(Color(0xFFE84D39), 13.sp)) }
+                    }
+                    detail?.let { d ->
+                        if (d.contentText.isNotBlank()) {
+                            item {
+                                OlmCard(surface2Color, borderColor) {
+                                    BasicText(d.contentText, style = TextStyle(textColor, 13.sp))
+                                }
+                            }
+                        }
+                        items(d.questions.withIndex().toList()) { (idx, q) ->
+                            OlmCard(surfaceColor, borderColor) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BasicText("Câu ${idx + 1}", style = TextStyle(Color(0xFF5252FF), 12.sp, FontWeight.Bold))
+                                    BasicText(q.titleText, style = TextStyle(textColor, 13.5.sp))
+                                    q.options.forEachIndexed { oIdx, opt ->
+                                        val picked = selectedOpts[q.id] == oIdx
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (picked) Color(0xFF5252FF).copy(alpha = 0.14f) else surface2Color)
+                                                .border(
+                                                    1.dp,
+                                                    if (picked) Color(0xFF5252FF) else borderColor,
+                                                    RoundedCornerShape(10.dp)
+                                                )
+                                                .clickable { selectedOpts[q.id] = oIdx }
+                                                .padding(10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            BasicText(opt.label, style = TextStyle(Color(0xFF5252FF), 13.sp, FontWeight.Bold))
+                                            BasicText(opt.text, style = TextStyle(textColor, 13.sp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (d.questions.isNotEmpty()) {
+                            item {
+                                OlmPrimaryButton("Nộp bài lên OLM") {
+                                    var correct = 0
+                                    var wrong = 0
+                                    for (q in d.questions) {
+                                        val picked = selectedOpts[q.id]
+                                        val hasKey = q.options.any { it.isCorrect }
+                                        if (picked != null) {
+                                            if (!hasKey || q.options.getOrNull(picked)?.isCorrect == true) correct++ else wrong++
+                                        }
+                                    }
+                                    val total = d.questions.size.coerceAtLeast(1)
+                                    val score10 = ((correct.toDouble() / total) * 10.0)
+                                    OlmApi.submitStatistic(
+                                        d.id,
+                                        target.coursewareId,
+                                        correct,
+                                        wrong,
+                                        score10,
+                                        60,
+                                        accessToken
+                                    ) { ok, msg ->
+                                        submitStatus = msg
+                                        if (ok) onSubmitted()
+                                    }
+                                }
+                                if (submitStatus.isNotBlank()) {
+                                    BasicText(
+                                        submitStatus,
+                                        Modifier.padding(top = 8.dp),
+                                        style = TextStyle(Color(0xFF1FAB54), 13.sp, FontWeight.Bold)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
 private fun AccountLoginDialog(
     onTokenCaptured: (String) -> Unit,
     onDismiss: () -> Unit
@@ -589,15 +866,8 @@ private fun AccountLoginDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BasicText(
-                    "Đăng nhập OLM",
-                    style = TextStyle(Color.White, 15.sp, FontWeight.Bold)
-                )
-                BasicText(
-                    "Đóng",
-                    modifier = Modifier.clickable { onDismiss() },
-                    style = TextStyle(Color.White, 13.sp, FontWeight.Bold)
-                )
+                BasicText("Đăng nhập OLM", style = TextStyle(Color.White, 15.sp, FontWeight.Bold))
+                BasicText("Đóng", modifier = Modifier.clickable { onDismiss() }, style = TextStyle(Color.White, 13.sp, FontWeight.Bold))
             }
             AndroidView(
                 modifier = Modifier.fillMaxSize(),

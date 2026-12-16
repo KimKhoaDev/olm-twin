@@ -9,6 +9,9 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 data class OlmSubjectItem(val id: Int, val title: String)
@@ -39,7 +42,42 @@ data class OlmUserInfo(
     val schoolTitle: String
 )
 
-data class OlmStatItem(val title: String, val score10: String, val grade: Int, val timeInit: String)
+data class OlmStatItem(
+    val cateId: Long,
+    val title: String,
+    val score10: String,
+    val grade: Int,
+    val timeInit: String
+)
+
+data class OlmAssignedItem(
+    val id: String,
+    val cateId: Long,
+    val coursewareId: Long,
+    val title: String,
+    val groupName: String,
+    val subjectTitle: String,
+    val expiredFormatted: String,
+    val isDone: Boolean,
+    val scoreLabel: String,
+    val url: String
+)
+
+data class OlmQuizOption(val label: String, val text: String, val isCorrect: Boolean)
+
+data class OlmQuizQuestion(
+    val id: Long,
+    val titleText: String,
+    val options: List<OlmQuizOption>
+)
+
+data class OlmLessonDetail(
+    val id: Long,
+    val title: String,
+    val contentText: String,
+    val timedo: Int,
+    val questions: List<OlmQuizQuestion>
+)
 
 data class OlmDiscussItem(
     val id: String,
@@ -64,6 +102,16 @@ object OlmApi {
     private const val GRAPHQL_URL = "https://beta.olm.vn/graphql"
     private val executor = Executors.newCachedThreadPool()
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun formatOlmTime(raw: String?): String {
+        if (raw.isNullOrBlank()) return ""
+        val num = raw.toLongOrNull()
+        if (num != null && num > 100000000L) {
+            val ms = if (num < 10000000000L) num * 1000L else num
+            return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("vi", "VN")).format(Date(ms))
+        }
+        return raw
+    }
 
     private fun extractLexicalNodeText(node: JSONObject, sb: StringBuilder) {
         val type = node.optString("type")
@@ -91,7 +139,7 @@ object OlmApi {
         }
     }
 
-    private fun extractReadableText(raw: String): String {
+    fun extractReadableText(raw: String): String {
         val trimmed = raw.trim()
         if (trimmed.startsWith("{")) {
             try {
@@ -119,7 +167,7 @@ object OlmApi {
             readTimeout = 15000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("User-Agent", "OLM/2.0.0 (Android; NativeTwin)")
+            setRequestProperty("User-Agent", "OLM/2.0.0 (Android; Native)")
             if (accessToken.isNotBlank()) {
                 setRequestProperty("Authorization", "Bearer $accessToken")
             }
@@ -240,10 +288,173 @@ object OlmApi {
         }
     }
 
+    private fun parseQuestionObject(q: JSONObject): OlmQuizQuestion {
+        val id = q.optLong("id")
+        val staticTitle = q.optString("static_title")
+        val rawJson = q.optString("json_content")
+        var titleText = extractReadableText(staticTitle)
+        val options = mutableListOf<OlmQuizOption>()
+
+        if (rawJson.trim().startsWith("{")) {
+            try {
+                val obj = JSONObject(rawJson)
+                if (titleText.isBlank()) {
+                    val candidate = obj.optString("content")
+                        .ifBlank { obj.optString("question") }
+                        .ifBlank { obj.optString("title") }
+                    titleText = if (candidate.isNotBlank()) extractReadableText(candidate) else extractReadableText(rawJson)
+                }
+                val rawOpts = obj.optJSONArray("options")
+                    ?: obj.optJSONArray("answers")
+                    ?: obj.optJSONArray("choices")
+                    ?: obj.optJSONArray("list_answer")
+                if (rawOpts != null) {
+                    for (i in 0 until rawOpts.length()) {
+                        val letter = ('A' + i).toString()
+                        val item = rawOpts.opt(i)
+                        if (item is String) {
+                            options.add(OlmQuizOption(letter, extractReadableText(item), false))
+                        } else if (item is JSONObject) {
+                            val txt = item.optString("content")
+                                .ifBlank { item.optString("text") }
+                                .ifBlank { item.optString("title") }
+                                .ifBlank { item.optString("answer") }
+                                .ifBlank { item.optString("value") }
+                            val corr = item.optBoolean("correct", false) ||
+                                item.optBoolean("is_correct", false) ||
+                                item.optBoolean("isCorrect", false) ||
+                                item.optBoolean("right", false)
+                            options.add(OlmQuizOption(letter, extractReadableText(txt), corr))
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                if (titleText.isBlank()) titleText = extractReadableText(rawJson)
+            }
+        } else if (titleText.isBlank()) {
+            titleText = extractReadableText(rawJson)
+        }
+        return OlmQuizQuestion(id, titleText.ifBlank { "Câu hỏi #$id" }, options)
+    }
+
+    fun fetchLessonDetail(
+        categoryId: Long,
+        coursewareId: Long?,
+        accessToken: String,
+        callback: (OlmLessonDetail?, String?) -> Unit
+    ) {
+        executor.execute {
+            try {
+                val q = """
+                    query getCategory(${'$'}id: Float!, ${'$'}id_courseware: Float, ${'$'}access_token: String) {
+                      category: getCategory(id: ${'$'}id, id_courseware: ${'$'}id_courseware, access_token: ${'$'}access_token) {
+                        id title content timedo
+                        questions { id static_title json_content }
+                        questionsByPart {
+                          questions { id static_title json_content }
+                          childSections { questions { id static_title json_content } }
+                        }
+                      }
+                    }
+                """.trimIndent()
+                val vars = JSONObject().put("id", categoryId)
+                if (coursewareId != null && coursewareId > 0L) vars.put("id_courseware", coursewareId)
+                if (accessToken.isNotBlank()) vars.put("access_token", accessToken)
+
+                val resp = postGraphql(q, vars, accessToken)
+                val cat = resp.optJSONObject("data")?.optJSONObject("category")
+                if (cat == null) {
+                    val err = resp.optJSONArray("errors")?.optJSONObject(0)?.optString("message") ?: "Không tải được bài học"
+                    mainHandler.post { callback(null, err) }
+                    return@execute
+                }
+
+                val questions = mutableListOf<OlmQuizQuestion>()
+                val directQs = cat.optJSONArray("questions")
+                if (directQs != null) {
+                    for (i in 0 until directQs.length()) {
+                        questions.add(parseQuestionObject(directQs.getJSONObject(i)))
+                    }
+                }
+                val parts = cat.optJSONArray("questionsByPart")
+                if (parts != null) {
+                    for (i in 0 until parts.length()) {
+                        val p = parts.getJSONObject(i)
+                        val pqs = p.optJSONArray("questions")
+                        if (pqs != null) {
+                            for (j in 0 until pqs.length()) questions.add(parseQuestionObject(pqs.getJSONObject(j)))
+                        }
+                        val secs = p.optJSONArray("childSections")
+                        if (secs != null) {
+                            for (k in 0 until secs.length()) {
+                                val sqs = secs.getJSONObject(k).optJSONArray("questions")
+                                if (sqs != null) {
+                                    for (m in 0 until sqs.length()) questions.add(parseQuestionObject(sqs.getJSONObject(m)))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val detail = OlmLessonDetail(
+                    id = cat.optLong("id", categoryId),
+                    title = cat.optString("title"),
+                    contentText = extractReadableText(cat.optString("content")),
+                    timedo = cat.optInt("timedo"),
+                    questions = questions
+                )
+                mainHandler.post { callback(detail, null) }
+            } catch (e: Exception) {
+                mainHandler.post { callback(null, e.message ?: "Lỗi tải bài học") }
+            }
+        }
+    }
+
+    fun submitStatistic(
+        cateId: Long,
+        coursewareId: Long?,
+        correct: Int,
+        wrong: Int,
+        score10: Double,
+        timeSpentSec: Int,
+        accessToken: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        executor.execute {
+            try {
+                val q = """
+                    mutation saveStatistic(${'$'}formSaveStatistic: FormSaveStatistic!, ${'$'}access_token: String!) {
+                      saveStatistic(formSaveStatistic: ${'$'}formSaveStatistic, access_token: ${'$'}access_token) { _id }
+                    }
+                """.trimIndent()
+                val form = JSONObject()
+                    .put("id_cate", cateId)
+                    .put("correct", correct)
+                    .put("wrong", wrong)
+                    .put("score_10", score10)
+                    .put("time_spent", timeSpentSec)
+                    .put("ended", 1)
+                if (coursewareId != null && coursewareId > 0L) form.put("id_courseware", coursewareId)
+
+                val vars = JSONObject().put("formSaveStatistic", form).put("access_token", accessToken)
+                val resp = postGraphql(q, vars, accessToken)
+                val err = resp.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                if (!err.isNullOrBlank()) {
+                    mainHandler.post { callback(false, err) }
+                } else {
+                    mainHandler.post { callback(true, "Đã nộp bài ($score10 điểm)!") }
+                }
+            } catch (e: Exception) {
+                mainHandler.post { callback(false, e.message ?: "Lỗi nộp bài") }
+            }
+        }
+    }
+
     fun fetchUserData(
         accessToken: String,
         callback: (
             OlmUserInfo?,
+            List<OlmAssignedItem>,
             List<OlmStatItem>,
             List<OlmDiscussItem>,
             List<OlmClassItem>,
@@ -279,7 +490,7 @@ object OlmApi {
                     query listRecentStatistics(${'$'}access_token: String!) {
                       listRecentStatistics(access_token: ${'$'}access_token) {
                         score_10
-                        cate { title grade static { time_init } }
+                        cate { id title grade static { time_init } }
                       }
                     }
                 """.trimIndent()
@@ -291,10 +502,11 @@ object OlmApi {
                         val c = s.optJSONObject("cate")
                         add(
                             OlmStatItem(
+                                cateId = c?.optLong("id") ?: 0L,
                                 title = c?.optString("title") ?: "Bài luyện tập",
                                 score10 = s.opt("score_10")?.toString() ?: "-",
                                 grade = c?.optInt("grade") ?: 0,
-                                timeInit = c?.optJSONObject("static")?.optString("time_init") ?: ""
+                                timeInit = formatOlmTime(c?.optJSONObject("static")?.optString("time_init"))
                             )
                         )
                     }
@@ -354,10 +566,71 @@ object OlmApi {
                     }
                 }
 
+                val cwQuery = """
+                    query listClassesCourseware(${'$'}filter: ClassesCoursewareFilter!, ${'$'}access_token: String!, ${'$'}first: Int = 30) {
+                      coursewares: listClassesCourseware(filter: ${'$'}filter, access_token: ${'$'}access_token, first: ${'$'}first) {
+                        edges {
+                          node {
+                            _id id_skill title url _url expired heading
+                            subject_detail { title }
+                            cate { id title }
+                            group { name }
+                            static { score score_10 labelStatic }
+                          }
+                        }
+                      }
+                    }
+                """.trimIndent()
+                val assignedMap = linkedMapOf<String, OlmAssignedItem>()
+                for (cls in classes) {
+                    val gid = cls.id.toDoubleOrNull() ?: continue
+                    try {
+                        val cwVars = JSONObject()
+                            .put("access_token", accessToken)
+                            .put("filter", JSONObject().put("id_group", gid))
+                            .put("first", 30)
+                        val cwEdges = postGraphql(cwQuery, cwVars, accessToken)
+                            .optJSONObject("data")?.optJSONObject("coursewares")?.optJSONArray("edges") ?: JSONArray()
+                        for (j in 0 until cwEdges.length()) {
+                            val node = cwEdges.getJSONObject(j).optJSONObject("node") ?: continue
+                            val idStr = node.optString("_id").ifBlank { "${cls.id}-$j" }
+                            if (assignedMap.containsKey(idStr)) continue
+                            val cateObj = node.optJSONObject("cate")
+                            val staticObj = node.optJSONObject("static")
+                            val s10 = staticObj?.opt("score_10")?.toString()
+                            val sRaw = staticObj?.opt("score")?.toString()
+                            val labelStatic = staticObj?.optString("labelStatic") ?: ""
+                            val isDone = (s10 != null && s10 != "null") || (sRaw != null && sRaw != "null") || labelStatic.isNotBlank()
+                            val scoreLbl = when {
+                                s10 != null && s10 != "null" -> "$s10 điểm"
+                                sRaw != null && sRaw != "null" -> "$sRaw điểm"
+                                labelStatic.isNotBlank() -> labelStatic
+                                else -> "Chưa hoàn thành"
+                            }
+                            assignedMap[idStr] = OlmAssignedItem(
+                                id = idStr,
+                                cateId = cateObj?.optLong("id") ?: node.optLong("id_skill"),
+                                coursewareId = idStr.toLongOrNull() ?: 0L,
+                                title = node.optString("title")
+                                    .ifBlank { cateObj?.optString("title") ?: "" }
+                                    .ifBlank { node.optString("heading") }
+                                    .ifBlank { "Bài tập #$idStr" },
+                                groupName = node.optJSONObject("group")?.optString("name")?.ifBlank { cls.name } ?: cls.name,
+                                subjectTitle = node.optJSONObject("subject_detail")?.optString("title") ?: "",
+                                expiredFormatted = formatOlmTime(node.optString("expired")),
+                                isDone = isDone,
+                                scoreLabel = scoreLbl,
+                                url = node.optString("_url").ifBlank { node.optString("url") }
+                            )
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+
                 val err = userResp.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                mainHandler.post { callback(user, stats, posts, classes, err) }
+                mainHandler.post { callback(user, assignedMap.values.toList(), stats, posts, classes, err) }
             } catch (e: Exception) {
-                mainHandler.post { callback(null, emptyList(), emptyList(), emptyList(), e.message) }
+                mainHandler.post { callback(null, emptyList(), emptyList(), emptyList(), emptyList(), e.message) }
             }
         }
     }

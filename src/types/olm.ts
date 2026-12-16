@@ -38,6 +38,8 @@ export interface OlmCategory {
   grade?: number;
   timedo?: number;
   canDoCate?: boolean;
+  canRedoCate?: boolean;
+  courseware?: { _id?: string | number; iduser?: string };
   childrens?: OlmCategory[];
   questions?: OlmQuestion[];
   questionsByPart?: {

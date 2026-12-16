@@ -10,13 +10,15 @@ import type {
   OlmMessage,
 } from '../types/olm';
 import { LottiePlayer } from './LottiePlayer';
+import type { LessonTarget } from './LessonPlayerModal';
 
 interface ClassDetailModalProps {
   group: OlmClassGroup | null;
   onClose: () => void;
+  onOpenLesson: (target: LessonTarget) => void;
 }
 
-export function ClassDetailModal({ group, onClose }: ClassDetailModalProps) {
+export function ClassDetailModal({ group, onClose, onOpenLesson }: ClassDetailModalProps) {
   const [subTab, setSubTab] = useState<'courseware' | 'members' | 'chat'>('courseware');
   const [coursewares, setCoursewares] = useState<OlmClassCourseware[]>([]);
   const [students, setStudents] = useState<OlmClassStudent[]>([]);
@@ -140,16 +142,26 @@ export function ClassDetailModal({ group, onClose }: ClassDetailModalProps) {
               coursewares.map((cw, i) => (
                 <div key={cw._id || i} className="olm-card" style={{ padding: 10, boxShadow: 'none' }}>
                   <div style={{ fontSize: 13, fontWeight: 700 }}>
-                    {cw.subject_detail?.title || `Học liệu #${cw.id_skill || cw._id}`}
+                    {cw.title || cw.cate?.title || cw.subject_detail?.title || `Học liệu #${cw.id_skill || cw._id}`}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--olm-text-muted)', marginBottom: 6 }}>
                     Đã làm: {cw.countDone ?? 0} / {cw.countStudentAssigned ?? 0}
                   </div>
-                  {cw._url && (
-                    <a href={cw._url} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
-                      Mở bài trên OLM
-                    </a>
-                  )}
+                  <button
+                    className="olm-btn primary"
+                    style={{ padding: '6px 12px', fontSize: 12 }}
+                    onClick={() => {
+                      onClose();
+                      onOpenLesson({
+                        categoryId: cw.cate?.id || cw.id_skill || 0,
+                        coursewareId: cw._id ? Number(cw._id) : undefined,
+                        title: cw.title || cw.cate?.title || cw.subject_detail?.title,
+                        url: cw._url || cw.url,
+                      });
+                    }}
+                  >
+                    Làm bài ngay
+                  </button>
                 </div>
               ))
             )}

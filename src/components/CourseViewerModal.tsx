@@ -5,13 +5,15 @@ import { olmClient } from '../api/olmClient';
 import type { OlmCategory, OlmCourse, OlmQuestion } from '../types/olm';
 import { LottiePlayer } from './LottiePlayer';
 import { MathHtml } from './MathHtml';
+import type { LessonTarget } from './LessonPlayerModal';
 
 interface CourseViewerModalProps {
   course: OlmCourse | null;
   onClose: () => void;
+  onOpenLesson: (target: LessonTarget) => void;
 }
 
-export function CourseViewerModal({ course, onClose }: CourseViewerModalProps) {
+export function CourseViewerModal({ course, onClose, onOpenLesson }: CourseViewerModalProps) {
   const [detail, setDetail] = useState<OlmCourse | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<OlmCategory | null>(null);
   const [convertedHtml, setConvertedHtml] = useState<Record<number, string>>({});
@@ -52,21 +54,11 @@ export function CourseViewerModal({ course, onClose }: CourseViewerModalProps) {
   if (!course) return null;
 
   async function openCategory(cat: OlmCategory) {
-    setLoading(true);
-    setError('');
-    setFeedback(null);
-    setConvertedHtml({});
-    const res = await olmClient.graphql<{ category?: OlmCategory }>(
-      OLM_QUERIES.getCategory,
-      { id: cat.id },
-      { operationName: 'getCategory' }
-    );
-    setLoading(false);
-    if (res.data?.category) {
-      setSelectedCategory(res.data.category);
-    } else {
-      setError(res.errors?.[0]?.message || 'Không tải được nội dung bài học (có thể cần access_token).');
-    }
+    onClose();
+    onOpenLesson({
+      categoryId: cat.id,
+      title: cat.title,
+    });
   }
 
   function playFeedback(kind: 'correct' | 'wrong') {
